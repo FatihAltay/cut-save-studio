@@ -1,7 +1,11 @@
 # Cut Save Studio
 
-**Ücretsiz, reklamsız masaüstü video indirme, kesme ve dönüştürme uygulaması.**
-*Free, ad-free desktop app to download, cut and convert videos.* ([English below](#english))
+**Ücretsiz, açık kaynak, reklamsız masaüstü video indirme, kesme ve dönüştürme uygulaması.**
+*Free, open-source, ad-free desktop app to download, cut and convert videos.* ([English below](#english))
+
+**[⬇ İndir / Download (Windows)](../../releases/latest)** · Hesap yok · Reklam yok · Telemetri yok · 31 dil
+
+![Kesit modu: önizleme, hızlı göz atma şeridi ve kesit aralığı](docs/screenshots/cuts.png)
 
 Cut Save Studio bir bağlantıdaki videoyu indirir; istersen yalnız istediğin
 kesitleri kare hassasiyetiyle alır, birleştirir ya da ayrı dosyalara böler ve
@@ -28,19 +32,30 @@ abonelik veya sunucu yoktur.
 - **Kanal ve oynatma listeleri:** profil fotoğrafı, kapak görseli, kanal
   açıklaması, videolar, küçük resimler, açıklamalar ve altyazılar; tek tek ya da
   tümünü seçerek.
+- **Dosya dönüştürme:** bilgisayarındaki video, ses ve fotoğrafları başka
+  biçime ve çözünürlüğe dönüştürür.
 - **Çıktılar:** MP4, MOV, MKV, WebM, MP3, WAV, FLAC, AAC, animasyonlu GIF/WebP,
   Shorts/Reels/TikTok için dikey 9:16.
 - **Ekran kartıyla kodlama** (NVIDIA / Intel / AMD), isteğe bağlı.
 - **Kendini güncelleyen indirme bileşeni:** yt-dlp resmî sürümleri doğrulanarak
   otomatik güncellenir; tek tıkla uygulamayla gelen sürüme dönülür.
-- **Modern ve Klasik arayüz.**
+- **31 dil:** Türkçe, İngilizce, Almanca, İspanyolca, Portekizce, Felemenkçe,
+  Fransızca, İtalyanca, Rusça, Arapça, Ukraynaca ve Azerbaycan, Kazak, Özbek,
+  Kırgız, Türkmen, Tatar, Uygur gibi 20 Türk dili.
+
+| İndirme | Dönüştürme |
+| --- | --- |
+| ![İndirme ekranı](docs/screenshots/download.png) | ![Dönüştürme ekranı](docs/screenshots/convert.png) |
 
 ## İndirme
 
-Kurulum dosyaları [Releases](../../releases) sayfasındadır. Ücretsiz kod
-imzalama başvurusu kabul edilene kadar Windows "bilgisayarınızı korudu" uyarısı
-gösterebilir: **Ek bilgi → Yine de çalıştır**. Ayrıntılar:
-[Kod imzalama politikası](docs/CODE_SIGNING_POLICY.md).
+Kurulum dosyası ve kurulum gerektirmeyen taşınabilir (portable) zip
+[Releases](../../releases/latest) sayfasındadır.
+
+- **Sistem:** Windows 10 / 11, 64 bit (Windows 11'de denendi).
+- Ücretsiz kod imzalama başvurusu kabul edilene kadar Windows "bilgisayarınızı
+  korudu" uyarısı gösterebilir: **Ek bilgi → Yine de çalıştır**. Ayrıntılar:
+  [Kod imzalama politikası](docs/CODE_SIGNING_POLICY.md).
 
 ## Hata bildirimi ve iletişim
 
@@ -79,14 +94,15 @@ Cut Save Studio, [GNU General Public License v3.0 veya sonrası](LICENSE)
 yt-dlp ve diğer bileşenler kendi lisanslarıyla gelir; paketli sürümde
 `THIRD_PARTY_NOTICES.txt` ve `THIRD_PARTY_LICENSES` klasöründe listelenir.
 
-## Destek
-
-Uygulama ücretsizdir. Beğendiysen projeye destek olabilirsin (bağlantılar
-yayınlandığında burada ve uygulamanın Ayarlar bölümünde görünür).
+Ekran görüntülerindeki örnek video: *Big Buck Bunny*, © Blender Foundation,
+[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) (peach.blender.org).
 
 ---
 
 ## English
+
+**[⬇ Download for Windows](../../releases/latest)** (installer or portable zip,
+Windows 10 / 11, 64-bit) · No account · No ads · No telemetry · 31 languages
 
 Cut Save Studio downloads videos from a link, keeps only the parts you choose
 with frame accuracy, joins or splits them and converts them to the format you
@@ -97,13 +113,18 @@ file), instant low-resolution cut preview with a full-quality frame check,
 storyboard filmstrip, parallel downloads, chapter and SponsorBlock cuts,
 subtitles in any number of languages as SRT (YouTube currently rate-limits
 auto-translated captions),
-channel/playlist downloads with per-item selection, animated GIF/WebP and
-vertical 9:16 outputs, optional GPU encoding, and a self-updating, checksum
-verified yt-dlp component.
+channel/playlist downloads with per-item selection, local file conversion,
+animated GIF/WebP and vertical 9:16 outputs, optional GPU encoding, a
+self-updating, checksum verified yt-dlp component, and an interface in 31
+languages, including 20 Turkic languages.
+
+The installer is not code-signed yet, so Windows may show a SmartScreen
+warning: *More info → Run anyway*.
 
 No telemetry. Only download content you have the right to download.
 
 Bug reports: *Settings → Feedback → Report a bug on GitHub* in the app, or this
 repository's [Issues](../../issues/new) page. Contact: fatihealtay@gmail.com
 
-License: GPL-3.0-or-later (see [LICENSE](LICENSE)).
+License: GPL-3.0-or-later (see [LICENSE](LICENSE)). Sample video in the
+screenshots: *Big Buck Bunny*, © Blender Foundation, CC BY 3.0.
