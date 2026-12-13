@@ -28,6 +28,10 @@ EXCLUDE_FILES = {
     'classic_shared.py',
     'Cut_Save_Studio_Classic_Baslat.bat',
     'Demo_Audit_Classic.bat',
+    # Leftovers of the retired web service (container build and port setting).
+    # web/*.py stays: it is the download and conversion engine Modern imports.
+    '.dockerignore',
+    'web/.env.example',
 }
 # Public copies drop their Classic mentions; each old text must still be present.
 PUBLIC_EDITS = {
