@@ -22,11 +22,15 @@ class DownloadTimeline(CinematicSaberTimeline):
             self.delete('all');return
         super().ciz() # original track, glow, circular handles; no parallel imitation
         x=self.x(self.playhead)
-        # Keep the independent cursor below the handle, not a blue stroke
-        # crossing the original orange selection handles.
-        if 16<=x<=self.winfo_width()-16:self.create_line(x,self.winfo_height()//2+7,x,self.winfo_height()-2,fill=brand.TEXT_SECONDARY,width=1)
+        # Playhead: a short vertical mark across the track in the workspace muted tone,
+        # with the same opposite-tone shadow as the handle rings.
+        c=getattr(self,'palette_override',None) or {}
+        if 16<=x<=self.winfo_width()-16:
+            cy=self.winfo_height()//2
+            if c.get('shadow'):self.create_line(x+1,cy-9,x+1,cy+11,fill=c['shadow'],width=3)
+            self.create_line(x,cy-10,x,cy+10,fill=c.get('playhead',brand.TEXT_SECONDARY),width=2)
         if self.focus_get() is self:
-            self.create_line(16,self.winfo_height()-1,self.winfo_width()-16,self.winfo_height()-1,fill=brand.SEPARATION,width=1)
+            self.create_line(16,self.winfo_height()-1,self.winfo_width()-16,self.winfo_height()-1,fill=c.get('focus',brand.SEPARATION),width=1)
     def on_press(self,e):
         if not self.enabled:return
         self.focus_set();self.on_gesture();a,b=self.get_coords()

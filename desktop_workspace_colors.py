@@ -3,6 +3,7 @@ import localized_widgets as ctk
 import ui_theme as brand
 import tkinter as tk
 from weakref import WeakKeyDictionary,WeakSet
+from timeline import CinematicSaberTimeline
 
 PALETTES = {
     'dark': dict(canvas='#161616',panel='#202020',neutralhover='#292929',divider='#3D3D3D',controlborder='#858585',media='#181818',
@@ -121,6 +122,17 @@ class WorkspaceColors:
             elif isinstance(widget,ctk.CTkEntry):self.fix(widget,bg_color=bg,fg_color=p['panel'],text_color=p['text'],placeholder_text_color=p['muted'],border_color=p['controlborder'])
             elif isinstance(widget,ctk.CTkCheckBox):self.fix(widget,bg_color=bg,text_color=p['text'],text_color_disabled=p['muted'],fg_color=p['action'],hover_color=p['hover'],checkmark_color=p['onprimary'],border_color=p['controlborder'])
             elif isinstance(widget,ctk.CTkProgressBar):self.fix(widget,bg_color=bg,fg_color=p['divider'],progress_color=p['action'])
+            elif isinstance(widget,CinematicSaberTimeline):
+                # Range bar follows the monochrome workspace instead of the old orange accent.
+                # Rings around the handles are the opposite tone of the line (a shadow).
+                dark=p is PALETTES['dark'];shadow='#000000' if dark else '#FFFFFF'
+                colors=dict(track=p['divider'],gap=bg,line=p['action'],core=p['action'],halo=p['divider'],ring=shadow,
+                            knob=p['action'],dot=p['action'],dot_outline=shadow,shadow=shadow,
+                            playhead=p['muted'],focus=p['divider'])
+                if getattr(widget,'palette_override',None)!=colors or force:
+                    widget.palette_override=colors;self.fix(widget,background=bg)
+                    try:widget.ciz()
+                    except tk.TclError:pass
             if force and hasattr(widget,'_draw'):widget._draw()
             for child in widget.winfo_children():visit(child)
         # Tk ownership differs from visual in_= ownership; these roots include

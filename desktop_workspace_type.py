@@ -66,7 +66,7 @@ class WorkspaceType:
 
     def apply(self):
         panel=self.app.public_url_panel
-        mono={self.app.lbl_c_metrik,panel.clock,self.workspace.execution_footer.metric,*panel.time_entries}
+        mono={self.app.lbl_c_metrik,self.workspace.execution_footer.metric,*panel.time_entries}
         def visit(widget):
             if isinstance(widget,(ctk.CTkLabel,ctk.CTkButton,ctk.CTkEntry,ctk.CTkOptionMenu,ctk.CTkCheckBox)):
                 if widget not in self.roles:

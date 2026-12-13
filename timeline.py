@@ -75,10 +75,15 @@ class CinematicSaberTimeline(tk.Canvas):
         x_in, x_out = self.get_coords()
         track_start = 16 if self.single else x_in
 
-        self.create_line(16, cy, w - 16, cy, fill=TIMELINE_TRACK, width=4, capstyle=tk.ROUND)
-        self.create_line(track_start, cy, x_in if self.single else x_out, cy, fill=brand.SURFACE, width=5, capstyle=tk.ROUND)
-        self.create_line(track_start, cy, x_in if self.single else x_out, cy, fill=TIMELINE_ACCENT, width=TIMELINE_LINE_WIDTH, capstyle=tk.ROUND)
-        self.create_line(track_start, cy, x_in if self.single else x_out, cy, fill=brand.ORANGE_HOVER, width=1, capstyle=tk.ROUND)
+        # Modern workspace palettes override these per widget; default is the original look.
+        c = dict(track=TIMELINE_TRACK, gap=brand.SURFACE, line=TIMELINE_ACCENT, core=brand.ORANGE_HOVER,
+                 halo=brand.SURFACE, ring=brand.SEPARATION, knob=brand.BRAND_ORANGE,
+                 dot=brand.TEXT_PRIMARY, dot_outline=brand.ORANGE_HOVER)
+        c.update(getattr(self, 'palette_override', None) or {})
+        self.create_line(16, cy, w - 16, cy, fill=c['track'], width=4, capstyle=tk.ROUND)
+        self.create_line(track_start, cy, x_in if self.single else x_out, cy, fill=c['gap'], width=5, capstyle=tk.ROUND)
+        self.create_line(track_start, cy, x_in if self.single else x_out, cy, fill=c['line'], width=TIMELINE_LINE_WIDTH, capstyle=tk.ROUND)
+        self.create_line(track_start, cy, x_in if self.single else x_out, cy, fill=c['core'], width=1, capstyle=tk.ROUND)
 
         handles = [("in", x_in, self.anim_in)]
         if not self.single: handles.append(("out", x_out, self.anim_out))
@@ -88,11 +93,13 @@ class CinematicSaberTimeline(tk.Canvas):
                 r2 = 12 * anim_val
                 r1 = 7 * anim_val
                 
-                self.create_oval(x - r3, cy - r3, x + r3, cy + r3, fill=brand.SURFACE, outline="")
-                self.create_oval(x - r2, cy - r2, x + r2, cy + r2, fill=brand.SEPARATION, outline="")
-                self.create_oval(x - r1, cy - r1, x + r1, cy + r1, fill=brand.BRAND_ORANGE, outline="")
+                self.create_oval(x - r3, cy - r3, x + r3, cy + r3, fill=c['halo'], outline="")
+                self.create_oval(x - r2, cy - r2, x + r2, cy + r2, fill=c['ring'], outline="")
+                self.create_oval(x - r1, cy - r1, x + r1, cy + r1, fill=c['knob'], outline="")
 
-            self.create_oval(x - 4, cy - 4, x + 4, cy + 4, fill=brand.TEXT_PRIMARY, outline=brand.ORANGE_HOVER, width=1)
+            if c.get('shadow'):  # resting handles keep an opposite-tone ring
+                self.create_oval(x - 8, cy - 8, x + 8, cy + 8, fill=c['shadow'], outline="")
+            self.create_oval(x - 4, cy - 4, x + 4, cy + 4, fill=c['dot'], outline=c['dot_outline'], width=1)
 
     def on_motion(self, e):
         x_in, x_out = self.get_coords()
