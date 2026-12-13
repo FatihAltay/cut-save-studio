@@ -1,0 +1,12 @@
+{
+  "scope": "Rejected local compatibility experiment; real GUI final decode failed. Retained only for reproduction, not a production recommendation.",
+  "version": "8.1.2-full_build-www.gyan.dev",
+  "upstream_download_page": "https://ffmpeg.org/download.html",
+  "archive_url": "https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-8.1.2-full_build.7z",
+  "archive_sha256": "0fff188997a499b5382e0f66e845d4556c48c54f0113ebed4853d556dbdd7059",
+  "ffmpeg_sha256": "ad8f211bc894755e0061c55ab280ae00e8d3d4f15a8cc4372b24cfa247b5942e",
+  "ffprobe_sha256": "9df3b0b5275e830961df6d94e1f7a71121a7abd5ff708e9fec8a0b6084a55015",
+  "build_argument": "development/build_desktop.py --ffmpeg-root <extracted-8.1.2-full_build>/bin ...",
+  "reason": "Same H264/AAC file failed or crashed with 9.0.1 and 9.0.2 auto decoding on test host; 8.1.2 essentials passed 5/5 and full passed 3/3 strict complete decodes. No integrity checks disabled.",
+  "limitations": "Host-specific compatibility evidence, not a proven universal FFmpeg defect. No automatic replacement of installed engines. Release review and wider platform/codec acceptance remain required."
+}

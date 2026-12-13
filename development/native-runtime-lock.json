@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "windows-x64": {
+    "status": "PINNED",
+    "ffmpeg": {
+      "version": "9.0.1",
+      "url": "https://github.com/GyanD/codexffmpeg/releases/download/9.0.1/ffmpeg-9.0.1-full_build.7z",
+      "sha256": "4b9c814cb07a1f90d05b768ef4eb2abbf89af94bbb924df5b7dbd6e64e1e2b96"
+    },
+    "vlc": {
+      "version": "3.0.24",
+      "url": "https://download.videolan.org/vlc/3.0.24/win64/vlc-3.0.24-win64.zip",
+      "sha256": "fcf30850371ad10c9373cc4f0f4501e7dee49e3e9ae9f20c72fb2661a1ca6323"
+    },
+    "deno": {
+      "version": "2.9.6",
+      "url": "https://github.com/denoland/deno/releases/download/v2.9.6/deno-x86_64-pc-windows-msvc.zip",
+      "sha256": "15e5300b0ba3c3695a7621d90160a746ec9e710228cee639afa9d580f6e3cd11"
+    },
+    "nsis": {
+      "version": "3.11",
+      "url": "https://downloads.sourceforge.net/project/nsis/NSIS%203/3.11/nsis-3.11.zip",
+      "sha256": "c7d27f780ddb6cffb4730138cd1591e841f4b7edb155856901cdf5f214394fa1"
+    }
+  },
+  "macos-arm64": {
+    "status": "CI_CANDIDATE_UNTESTED",
+    "reason": "Native build script exists; not executed. GUI/audio acceptance and transitive license closure pending. No public artifact.",
+    "provisioning": "FFmpeg@7 7.1.5 checked before brew install; VLC3.0.24 and Deno2.9.6 checksummed in ci_native_candidate.py. Bottle receipts retained."
+  },
+  "macos-x64": {
+    "status": "CI_CANDIDATE_UNTESTED",
+    "reason": "Native build script exists; not executed. GUI/audio acceptance and transitive license closure pending. No public artifact.",
+    "provisioning": "FFmpeg@7 7.1.5 checked before brew install; VLC3.0.24 and Deno2.9.6 checksummed in ci_native_candidate.py. Bottle receipts retained."
+  },
+  "linux-x86_64": {
+    "status": "CI_CANDIDATE_UNTESTED",
+    "reason": "Native build script exists; not executed. GUI/audio acceptance and transitive license closure pending. No public artifact.",
+    "provisioning": "Ubuntu24.04 signed APT; transaction-pinned versions recorded. Deno2.9.6/appimagetool1.9.1 checksummed. Complete repeatable APT lock pending first runner."
+  }
+}

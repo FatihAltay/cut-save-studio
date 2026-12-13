@@ -1,0 +1,235 @@
+{
+  "date": "2026-10-17",
+  "implementation_base": "1dd06e470b5a3775950b701104ad97c720a4a754",
+  "interactive_acceptance": "PASS",
+  "browser": "Installed official Playwright with installed Google Chrome; fresh nonpersistent contexts",
+  "fixture_service": "127.0.0.1:8933; stopped after tests",
+  "interactive_checks": [
+    "Owner grants/revokes admin through actual UI; existing target session sees new role",
+    "Ordinary admin and user: management hidden, mutation and audit HTTP 403",
+    "All six cells persist 0/unlimited/default distinctly; 100 committed + 50 reserved preserved; zero blocks new upload",
+    "Two-tab stale revision gives localized 409; keyboard reaches reload and recovers without overwrite",
+    "Keyboard disclosure, search, result/role selection and Enter-save work; focus moves to success status",
+    "31 locale panels, numeric validation, real stale-revision 409 and revoked-owner 403 rendered; Arabic/Uyghur RTL set; complete label/error catalog",
+    "320/375px TR/DE/AR/UG: no panel overflow, controls >=44px, keyboard decimal entry, screenshots"
+  ],
+  "page_errors": [],
+  "interactive_scenarios_pending": [],
+  "language_audit": {
+    "registered": 31,
+    "complete_catalog_locales": 31,
+    "keys_per_locale": 42,
+    "fallback_for_registered_locales": false,
+    "validation_revision_authorization_browser_checks": "PASS in all 31 locales",
+    "raw_error_codes_shown": false,
+    "rtl": "Arabic and Uyghur browser checked",
+    "native_speaker_editorial_review": "not performed; recommended especially for low-resource languages"
+  },
+  "responsive_keyboard": {
+    "widths": [
+      320,
+      375
+    ],
+    "locales": [
+      "tr",
+      "de",
+      "ar",
+      "ug"
+    ],
+    "minimum_control_height": 44,
+    "panel_overflow": false,
+    "keyboard_search_role_save_reload": "PASS",
+    "focus_race": "Found by expanded test; fixed by focusing after React commit; final suite PASS"
+  },
+  "tests": {
+    "prior_backend_baseline": 88,
+    "new_ephemeral_key_offline_option": 4,
+    "typescript": "PASS",
+    "vite_build": "PASS; existing chunk warning, JS 631.55 kB / gzip 209.07 kB",
+    "component_decimal_and_locale_coverage": "PASS",
+    "combined_backend": [
+      {
+        "file": "test_owner_controls.py",
+        "status": "PASS",
+        "tests": 10
+      },
+      {
+        "file": "test_admin_offline_runtime.py",
+        "status": "PASS",
+        "tests": 13
+      },
+      {
+        "file": "test_admin_entitlements.py",
+        "status": "PASS",
+        "tests": 6
+      },
+      {
+        "file": "test_monthly_usage.py",
+        "status": "PASS",
+        "tests": 16
+      },
+      {
+        "file": "test_monthly_web.py",
+        "status": "PASS",
+        "tests": 10
+      },
+      {
+        "file": "test_desktop_monthly.py",
+        "status": "PASS",
+        "tests": 14
+      },
+      {
+        "file": "test_signed_desktop_license.py",
+        "status": "PASS",
+        "tests": 13
+      },
+      {
+        "file": "test_commercial_entitlements.py",
+        "status": "PASS",
+        "tests": 10
+      },
+      {
+        "file": "test_desktop_license_boundary.py",
+        "status": "PASS",
+        "tests": 2
+      },
+      {
+        "file": "test_output_budget_boundaries.py",
+        "status": "PASS",
+        "tests": 7
+      },
+      {
+        "file": "test_audio_target.py",
+        "status": "PASS",
+        "tests": 5
+      },
+      {
+        "file": "test_web_target_upload.py",
+        "status": "PASS",
+        "tests": null
+      },
+      {
+        "file": "test_upload_admission.py",
+        "status": "PASS",
+        "tests": 28
+      },
+      {
+        "file": "test_web_download_names.py",
+        "status": "PASS",
+        "tests": 14
+      },
+      {
+        "file": "test_desktop_session.py",
+        "status": "PASS",
+        "tests": 2
+      },
+      {
+        "file": "test_license_activation.py",
+        "status": "PASS",
+        "tests": 4
+      },
+      {
+        "file": "test_license_panel.py",
+        "status": "PASS",
+        "tests": 1
+      }
+    ],
+    "combined_python_count": 155,
+    "runtime_admin": 13,
+    "real_synthetic_upload_export": "PASS; source upload, probe, two-pass export, Turkish filenames and target admission",
+    "frontend_scripts": "PASS: owner controls, audio target, target selection, format bytes, upload progress, upload idempotency, upload password",
+    "combined_browser": "PASS on integrated PR32 main",
+    "download_names_first_attempt": "Direct script invocation lacked repository import path; corrected python -m development.test_web_download_names passed all 14 tests"
+  },
+  "screenshots": "development/test-outputs/owner-browser/",
+  "first_attempt": {
+    "date": "2026-10-17",
+    "checkpoint_under_review": "36aae48",
+    "interactive_acceptance": "BLOCKED",
+    "browser_inventory": {
+      "apps": [],
+      "browsers": []
+    },
+    "attempts": [
+      {
+        "target": "chrome",
+        "action": "createBrowserTab about:blank",
+        "result": "Browser is not available: chrome",
+        "outcome": "not executed; unavailable, not denied"
+      },
+      {
+        "target": "iab",
+        "action": "createBrowserTab about:blank",
+        "result": "Browser is not available: iab",
+        "outcome": "not executed; unavailable, not denied"
+      }
+    ],
+    "interactive_scenarios_pending": [
+      "grant/revoke admin",
+      "admin and user 403 via browser",
+      "six-cell zero/unlimited/inherit",
+      "preserved usage",
+      "two-tab stale revision",
+      "mobile",
+      "keyboard"
+    ],
+    "language_audit": {
+      "registered": 31,
+      "panel_prose_localized": [
+        "tr",
+        "en"
+      ],
+      "other_locales": "29 English fallbacks",
+      "numeric_errors": "English-only",
+      "server_errors": "raw codes",
+      "rtl": "unverified",
+      "full_coverage_passed": false
+    },
+    "offline_60_seconds": "unapproved implementation choice; product expectation unresolved",
+    "production_changed": false,
+    "real_account_changed": false,
+    "release_ready": false,
+    "documentation": "web/ADMIN_ACCOUNTS.md"
+  },
+  "production_changed": false,
+  "real_account_changed": false,
+  "release_ready": false,
+  "remaining_gates": [
+    "Action-time approval for exact service/commit/DB backup and additive migration/deploy",
+    "Approved read-only verification of intended verified owner identity and stable server ID",
+    "Exact owner allowlist/admin switches and independent admin signing-key-purpose activation approval",
+    "Separate approval for every real account role/quota change"
+  ],
+  "documentation": "web/ADMIN_ACCOUNTS.md",
+  "local_main_integration": "d2fe686",
+  "offline_policy": {
+    "user_choice": "evt çalışabilsin 7 gün",
+    "seconds": 604800,
+    "runtime": "separate signed desktop-admin-entitlement-v1",
+    "production_enabled": false,
+    "revocation": "First successful role synchronization, identity change, or original certificate expiry; disconnected maximum seven days",
+    "trust_boundary": "Pinned signature, account/device/nonce/serial/revision binding, persistent clock checkpoints and monotonic anchor; no protection claimed against modified binaries or complete local-state restoration"
+  },
+  "local_implementation_ready_for_review": true,
+  "private_keys_accessed": false,
+  "ephemeral_fixture_keys_only": true,
+  "native_packaged_desktop_test": "not performed; runtime wallet/API fixture tests and panel source regression only",
+  "detailed_backend_evidence": "development/test-outputs/owner-combined/backend.json",
+  "beta11_compatibility": {
+    "released_source": "3031ed0b73d43916ebfcc1e947460d7e9688df41",
+    "status": "PASS",
+    "fixture_tests": 8,
+    "affected_regression_tests": 47,
+    "test": "development/test_beta11_quota_protocol.py",
+    "fixture_execution": "Exact released wallet and unchanged panel refresh AST; original release copy; fake widgets; actual isolated ASGI HTTP. No native binary/window run.",
+    "protocol": "Omitted or 1: numeric allocated-total projection for unlimited cells. Explicit 2: exact nullable monthly limits. Capability changes presentation only.",
+    "accounting": "True server limits, usage, reservations, role/CSRF/ownership and technical limits unchanged. Protocol excluded from lease idempotency hash.",
+    "old_client": "Online admin can obtain allocations beyond free monthly quota; offline remains bounded by saved leases. New package required for signed seven-day admin grant.",
+    "update_notice": "API metadata and actual web owner/usage panels; localized in all 31 languages. Frozen beta11 cannot render arbitrary server notices.",
+    "browser": "PASS, includes notice content assertion in every locale plus previous keyboard/320-375px/RTL tests",
+    "first_browser_attempt": "Old assertion expected nullable response without negotiation; updated fixture request to explicit v2. Legacy v1 verified separately with released beta11 source.",
+    "ci": "PR32 skip-ci history inspected; zero-run guarantee not established. No push or PR opened.",
+    "production_changes": false,
+    "owner_id_and_backup_blocker": "Unchanged; read-only authorized access still needed"
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "base": "c2ede567bb0edb6bec2eacac4a32f43a043994a3",
+  "branch": "fix/photo-target-feedback",
+  "date": "2026-10-17",
+  "diagnosis": [
+    "Original size was shown next to content-dependent photo estimate, and photo-only quality had no numerical size measurement.",
+    "Photo target compression was cleared by client compatibility rules and rejected by server.",
+    "Generic source/reset/limit messaging included irrelevant video/audio terminology.",
+    "Monthly unlimited limits were shown as infinity MB; now explicit translated Unlimited, separate from technical file limits."
+  ],
+  "behavior": [
+    "Explicit maximum target uses decimal MB; actual encoded bytes must fit before publication.",
+    "JPEG/lossy WebP search is bounded, starting at selected quality with floor min(40,selected quality); format/geometry/lossless settings never silently change.",
+    "Lossless formats encode once; impossible target fails and deletes candidates. User explicitly selects format or resize.",
+    "No speculative numeric photo estimate. Current format/geometry/quality are shown; completed conversion exposes measured bytes and actual output preview.",
+    "Changing settings invalidates old photo result display; explicit conversion reruns with current settings. No automatic background encodes, preview requests or stale-response races.",
+    "31 locale entries for new explanations and controls. Existing unrelated catalog fallbacks remain.",
+    "Hard maximum of 9 encodes; invalid zero/negative/nonfinite/over-cap targets rejected. PNG unreachable target verified through real HTTP queue and result endpoint."
+  ],
+  "validation": {
+    "photo_real_tests": 7,
+    "audio_target_tests": 5,
+    "owner_controls_tests": 10,
+    "admin_entitlement_tests": 6,
+    "monthly_web_tests": 10,
+    "output_policy_tests": 40,
+    "source_admission_tests": 1,
+    "upload_admission_tests": 28,
+    "download_naming_tests": 14,
+    "javascript_test_files": 30,
+    "typescript": "PASS",
+    "vite_build": "PASS; existing bundle-size warning",
+    "photo_options": "PASS",
+    "real_video_target": "PASS",
+    "browser_photo": "PASS: owner/normal fixtures, mobile390/desktop1280, keyboard, PNG/WebP controls, quality invalidation, rerun, source-type switch; two-file batch target propagation",
+    "browser_upload": "PASS",
+    "browser_file_drop": "PASS"
+  },
+  "measurements": [
+    {
+      "source": ".png",
+      "source_bytes": 4994867,
+      "format": "JPEG",
+      "bytes": 993013,
+      "quality": 67,
+      "attempts": 7
+    },
+    {
+      "source": ".png",
+      "source_bytes": 4994867,
+      "format": "WEBP",
+      "bytes": 992800,
+      "quality": 61,
+      "attempts": 8
+    },
+    {
+      "source": ".jpg",
+      "source_bytes": 2542016,
+      "format": "JPEG",
+      "bytes": 993680,
+      "quality": 67,
+      "attempts": 7
+    },
+    {
+      "source": ".jpg",
+      "source_bytes": 2542016,
+      "format": "WEBP",
+      "bytes": 993418,
+      "quality": 61,
+      "attempts": 8
+    },
+    {
+      "source": ".webp",
+      "source_bytes": 1960066,
+      "format": "JPEG",
+      "bytes": 993013,
+      "quality": 67,
+      "attempts": 7
+    },
+    {
+      "source": ".webp",
+      "source_bytes": 1960066,
+      "format": "WEBP",
+      "bytes": 992800,
+      "quality": 61,
+      "attempts": 8
+    }
+  ],
+  "screenshots": "web/client/test-results/photo-target",
+  "notes": [
+    "Synthetic images only. Browser account responses are isolated fixtures; real owner/admin policy regression tests also passed.",
+    "Translations have structural tests, not native-speaker review.",
+    "No push, PR, paid CI, production deployment, credentials or security-policy changes.",
+    "UI checks follow the previously loaded ui-ux-pro-max skill; existing design tokens/layout preserved."
+  ]
+}

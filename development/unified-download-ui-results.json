@@ -1,0 +1,90 @@
+{
+  "status": "PASS",
+  "rows": [
+    {
+      "width": 1300,
+      "mode": "audio",
+      "status": "PASS"
+    },
+    {
+      "width": 1300,
+      "mode": "artwork",
+      "status": "PASS"
+    },
+    {
+      "width": 1300,
+      "mode": "video",
+      "status": "PASS"
+    },
+    {
+      "width": 1300,
+      "mode": "cuts",
+      "status": "PASS"
+    },
+    {
+      "width": 1050,
+      "mode": "audio",
+      "status": "PASS"
+    },
+    {
+      "width": 1050,
+      "mode": "artwork",
+      "status": "PASS"
+    },
+    {
+      "width": 1050,
+      "mode": "video",
+      "status": "PASS"
+    },
+    {
+      "width": 1050,
+      "mode": "cuts",
+      "status": "PASS"
+    }
+  ],
+  "callback_errors": [],
+  "network_used": false,
+  "captures": [
+    {
+      "width": 1300,
+      "mode": "audio",
+      "nonblack": false
+    },
+    {
+      "width": 1300,
+      "mode": "artwork",
+      "nonblack": false
+    },
+    {
+      "width": 1300,
+      "mode": "video",
+      "nonblack": false
+    },
+    {
+      "width": 1300,
+      "mode": "cuts",
+      "nonblack": false
+    },
+    {
+      "width": 1050,
+      "mode": "audio",
+      "nonblack": false
+    },
+    {
+      "width": 1050,
+      "mode": "artwork",
+      "nonblack": false
+    },
+    {
+      "width": 1050,
+      "mode": "video",
+      "nonblack": false
+    },
+    {
+      "width": 1050,
+      "mode": "cuts",
+      "nonblack": false
+    }
+  ],
+  "visual_acceptance": "NOT_VERIFIED"
+}

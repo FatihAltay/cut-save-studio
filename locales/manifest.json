@@ -1,0 +1,535 @@
+{
+  "sources": [
+    "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry",
+    "https://www.coe.int/en/web/european-charter-regional-or-minority-languages/languages-covered"
+  ],
+  "scope": "Non-exhaustive European scope plus preserved Arabic; variants require separate catalogs and review.",
+  "active": {
+    "tr": {
+      "status": "existing_catalog_plus_timeline",
+      "human_review": false
+    },
+    "en": {
+      "status": "existing_catalog_plus_timeline",
+      "human_review": false
+    },
+    "de": {
+      "status": "existing_catalog_plus_timeline",
+      "human_review": false
+    },
+    "fr": {
+      "status": "existing_catalog_plus_timeline",
+      "human_review": false
+    },
+    "es": {
+      "status": "existing_catalog_plus_timeline",
+      "human_review": false
+    },
+    "pt": {
+      "status": "existing_catalog_plus_timeline",
+      "human_review": false
+    },
+    "nl": {
+      "status": "existing_catalog_plus_timeline",
+      "human_review": false
+    },
+    "it": {
+      "status": "existing_catalog_plus_timeline",
+      "human_review": false
+    },
+    "ru": {
+      "status": "existing_catalog_plus_timeline",
+      "human_review": false
+    },
+    "ar": {
+      "status": "existing_catalog_plus_timeline",
+      "human_review": false
+    },
+    "uk": {
+      "status": "partial",
+      "human_review": false
+    }
+  },
+  "pending": {
+    "da": {
+      "name": "Danish",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "sv": {
+      "name": "Swedish",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "nb": {
+      "name": "Norwegian Bokmål",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "nn": {
+      "name": "Norwegian Nynorsk",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "fi": {
+      "name": "Finnish",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "is": {
+      "name": "Icelandic",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "fo": {
+      "name": "Faroese",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "ga": {
+      "name": "Irish",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "mt": {
+      "name": "Maltese",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "lb": {
+      "name": "Luxembourgish",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "el": {
+      "name": "Greek",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "pl": {
+      "name": "Polish",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "cs": {
+      "name": "Czech",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "sk": {
+      "name": "Slovak",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "hu": {
+      "name": "Hungarian",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "sl": {
+      "name": "Slovenian",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "hr": {
+      "name": "Croatian",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "bs": {
+      "name": "Bosnian",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "sr-Latn": {
+      "name": "Serbian Latin",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "sr-Cyrl": {
+      "name": "Serbian Cyrillic",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "cnr": {
+      "name": "Montenegrin",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "sq": {
+      "name": "Albanian",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "mk": {
+      "name": "Macedonian",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "bg": {
+      "name": "Bulgarian",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "ro": {
+      "name": "Romanian",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "et": {
+      "name": "Estonian",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "lv": {
+      "name": "Latvian",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "lt": {
+      "name": "Lithuanian",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "be": {
+      "name": "Belarusian",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "ka": {
+      "name": "Georgian",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "hy": {
+      "name": "Armenian",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "az": {
+      "name": "Azerbaijani",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "ca": {
+      "name": "Catalan",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "eu": {
+      "name": "Basque",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "gl": {
+      "name": "Galician",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "cy": {
+      "name": "Welsh",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "gd": {
+      "name": "Scottish Gaelic",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "sco": {
+      "name": "Scots",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "br": {
+      "name": "Breton",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "oc": {
+      "name": "Occitan",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "rm": {
+      "name": "Romansh",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "sc": {
+      "name": "Sardinian",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "fur": {
+      "name": "Friulian",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "ast": {
+      "name": "Asturian",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "an": {
+      "name": "Aragonese",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "fy": {
+      "name": "Western Frisian",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "frr": {
+      "name": "Northern Frisian",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "stq": {
+      "name": "Saterland Frisian",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "hsb": {
+      "name": "Upper Sorbian",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "dsb": {
+      "name": "Lower Sorbian",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "se": {
+      "name": "Northern Sami",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "smn": {
+      "name": "Inari Sami",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "sms": {
+      "name": "Skolt Sami",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "smj": {
+      "name": "Lule Sami",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "sma": {
+      "name": "Southern Sami",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "sjd": {
+      "name": "Kildin Sami",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "yi": {
+      "name": "Yiddish",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "rue": {
+      "name": "Rusyn",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "rmy": {
+      "name": "Vlax Romani",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "rmn": {
+      "name": "Balkan Romani",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "rml": {
+      "name": "Baltic Romani",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "rmc": {
+      "name": "Carpathian Romani",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "rmo": {
+      "name": "Sinte Romani",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "rmw": {
+      "name": "Welsh Romani",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "co": {
+      "name": "Corsican",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "lij": {
+      "name": "Ligurian",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "vec": {
+      "name": "Venetian",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "lmo": {
+      "name": "Lombard",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "nap": {
+      "name": "Neapolitan",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "scn": {
+      "name": "Sicilian",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "wa": {
+      "name": "Walloon",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "li": {
+      "name": "Limburgish",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "vls": {
+      "name": "West Flemish",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "krl": {
+      "name": "Karelian",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "vep": {
+      "name": "Veps",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "liv": {
+      "name": "Livonian",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "gv": {
+      "name": "Manx",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "kw": {
+      "name": "Cornish",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "gag": {
+      "name": "Gagauz",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    },
+    "crh": {
+      "name": "Crimean Tatar",
+      "status": "not_translated",
+      "native_review": false,
+      "identity_review": "pending_full_registry_audit"
+    }
+  }
+}

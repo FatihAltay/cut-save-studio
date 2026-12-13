@@ -1,0 +1,60 @@
+{
+  "status": "PASS",
+  "entry": "desktop_entry.main without arguments",
+  "rows": [
+    {
+      "tab": "home",
+      "theme": "dark",
+      "width": 1300,
+      "status": "PASS",
+      "screenshot": "0-home-dark-1300.png",
+      "nonblack": true
+    },
+    {
+      "tab": "indir",
+      "theme": "dark",
+      "width": 1300,
+      "status": "PASS",
+      "screenshot": "1-indir-dark-1300.png",
+      "nonblack": true
+    },
+    {
+      "tab": "convert",
+      "theme": "dark",
+      "width": 1300,
+      "status": "PASS",
+      "screenshot": "2-convert-dark-1300.png",
+      "nonblack": true
+    },
+    {
+      "tab": "indir",
+      "theme": "light",
+      "width": 1300,
+      "status": "PASS",
+      "screenshot": "3-indir-light-1300.png",
+      "nonblack": true
+    },
+    {
+      "tab": "indir",
+      "theme": "dark",
+      "width": 1050,
+      "status": "PASS",
+      "screenshot": "4-indir-dark-1050.png",
+      "nonblack": true
+    },
+    {
+      "tab": "archive",
+      "theme": "dark",
+      "width": 1300,
+      "status": "PASS",
+      "screenshot": "5-archive-dark-1300.png",
+      "nonblack": true
+    }
+  ],
+  "errors": [],
+  "visual_acceptance": "REVIEW_REQUIRED",
+  "unified_ui_cases": 8,
+  "locale_cases": 124,
+  "cookie_download_quota_tests": 26,
+  "publication": "STOPPED_USER_REJECTED_PRIOR_PACKAGE"
+}

@@ -1,0 +1,68 @@
+name: Windows beta14 private candidate
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/file-drop-workspaces, codex/desktop-scroll-stability]
+permissions:
+  contents: read
+concurrency:
+  group: windows-beta14-private-candidate
+  cancel-in-progress: false
+env:
+  PYTHONUTF8: '1'
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14.7'
+      - name: Install pinned build dependencies
+        run: python -m pip install -r development/requirements.txt PyInstaller==6.22.3
+      - name: Build exact branch source and frozen offline checks
+        run: python development/ci_desktop_package.py --target windows-x64
+      - name: Bound private installer storage
+        id: storage
+        shell: python
+        run: |
+          import os
+          from pathlib import Path
+          root = Path('development/build/ci/candidate')
+          total = sum(p.stat().st_size for p in root.glob('*') if p.is_file())
+          if total > 380_000_000:
+              raise SystemExit('Candidate exceeds private artifact storage bound')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as stream:
+              stream.write('allowed=true\n')
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-windows-beta14-installer
+          path: |
+            development/build/ci/candidate/*.exe
+            development/build/ci/candidate/release-manifest.json
+            development/build/ci/candidate/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 3
+      - name: Install isolated API test transport after packaging
+        run: python -m pip install httpx==0.28.1
+      - name: Test source, frozen UI, installed binary and uninstall preservation
+        run: python development/ci_windows_candidate_checks.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-windows-beta14-evidence
+          path: |
+            development/build/ci/runtime*.json
+            development/build/ci/media-check/*.json
+            development/build/ci/onedir/build-record.json
+            development/build/ci/release-checks/*
+            development/build/ci/license-audit/inventory.json
+            development/build/ci/frozen-*/*.json
+            development/build/ci/installed-runtime*.json
+            development/build/ci/installed-media/*.json
+            development/verify_windows_candidate.ps1
+          if-no-files-found: warn
+          retention-days: 3

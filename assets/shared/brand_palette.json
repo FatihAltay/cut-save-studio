@@ -1,0 +1,4 @@
+{
+  "dark": {"action":"#315FC4","hover":"#3B68CC","pressed":"#284FA8","link":"#91B4FF","focus":"#B1CCFF","glow":"#466EB9"},
+  "light": {"action":"#315FC4","hover":"#294FA9","pressed":"#23438F","link":"#315FC4","focus":"#315FC4","glow":"#C6D8FA"}
+}

@@ -1,0 +1,12 @@
+{
+  "base_commit": "3d90daedbc2b702c43edec32f7a9d7ff0e1afb16",
+  "scope": "Only verified native downloads, catalog validation and 31-language warnings",
+  "windows_records_unchanged": true,
+  "intel_available": false,
+  "local_catalog_tests": "3 passed; release catalog contract passed",
+  "ui_cases": 62,
+  "ui_status": "PASS",
+  "manual_native_acceptance": "NOT_TESTED",
+  "source_public_verification": "PR25 development/native-ci-evidence/native-public-asset-verification.json; all 15 assets SHA256/bytes verified",
+  "budget_maximum_conservative_usd": 8.377
+}

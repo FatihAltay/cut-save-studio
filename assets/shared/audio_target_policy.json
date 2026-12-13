@@ -1,0 +1,16 @@
+{
+  "formats": ["MP3", "AAC", "M4A", "Opus", "OGG"],
+  "bitrates": [96, 128, 192, 256, 320],
+  "max_kbps_by_channels": {
+    "MP3": {"1": 320, "2": 320},
+    "AAC": {"1": 320, "2": 320},
+    "M4A": {"1": 320, "2": 320},
+    "Opus": {"1": 256, "2": 320},
+    "OGG": {"1": 192, "2": 320}
+  },
+  "overhead_fraction": 0.05,
+  "header_bytes": 4096,
+  "max_target_bytes": 100000000,
+  "sample_rate": 48000,
+  "max_channels": 2
+}

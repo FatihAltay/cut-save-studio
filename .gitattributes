@@ -1,0 +1,2 @@
+# Docker's POSIX entrypoint must remain executable text on Windows checkouts too.
+deploy-entrypoint.sh text eol=lf

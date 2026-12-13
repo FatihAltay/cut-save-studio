@@ -1,0 +1,4 @@
+# Signature verification fixtures; isolated local/CI test dependencies.
+cryptography==50.0.2
+cffi==2.0.0
+pycparser==3.11

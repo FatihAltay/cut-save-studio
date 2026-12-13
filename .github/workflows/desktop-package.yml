@@ -1,0 +1,62 @@
+name: Desktop private package candidates
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Private native candidate (native GUI acceptance remains separate)
+        type: choice
+        default: windows-x64
+        options: [windows-x64, macos-arm64, macos-x64, linux-x86_64, all]
+permissions:
+  contents: read
+concurrency:
+  group: desktop-package-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  choose:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.targets.outputs.matrix }}
+    steps:
+      - id: targets
+        env:
+          TARGET: ${{ inputs.platform }}
+        run: |
+          python - <<'PY'
+          import json,os
+          choices={'windows-x64':'windows-2025','macos-arm64':'macos-15','macos-x64':'macos-15-intel','linux-x86_64':'ubuntu-24.04'}
+          result={'include':[{'target':k,'runner':v} for k,v in choices.items() if os.environ['TARGET'] in ('all',k)]}
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('matrix='+json.dumps(result)+'\n')
+          PY
+  build:
+    needs: choose
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix: ${{ fromJSON(needs.choose.outputs.matrix) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14.7'
+          cache: pip
+          cache-dependency-path: development/requirements.txt
+      - run: python -m pip install -r development/requirements.txt PyInstaller==6.22.3
+      - if: matrix.target == 'windows-x64'
+        run: python development/ci_desktop_package.py --target windows-x64
+      - if: matrix.target != 'windows-x64'
+        run: python development/ci_native_candidate.py --target ${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-candidate-${{ matrix.target }}
+          path: |
+            development/build/ci/candidate/*
+            development/build/ci/runtime.json
+            development/build/ci/media-check/results.json
+            development/build/ci/onedir/build-record.json
+            development/build/ci/native-packages.*
+          if-no-files-found: warn
+          retention-days: 7

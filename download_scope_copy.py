@@ -1,0 +1,37 @@
+"""Independent scope/output labels; draft translations, not linguistic certification."""
+ROWS={
+'tr':'Tamamı|Kesitler|Görsel|Kapak görseli zaman kesitlerini kullanmaz. Tamamı seçin.',
+'en':'Whole|Cuts|Image|Cover images do not use time cuts. Select Whole.',
+'de':'Gesamt|Ausschnitte|Bild|Titelbilder verwenden keine Zeitausschnitte. Gesamt wählen.',
+'es':'Completo|Fragmentos|Imagen|La portada no usa fragmentos temporales. Selecciona Completo.',
+'pt':'Completo|Trechos|Imagem|A capa não usa trechos temporais. Selecione Completo.',
+'nl':'Geheel|Fragmenten|Afbeelding|Omslagen gebruiken geen tijdfragmenten. Kies Geheel.',
+'fr':'Entier|Extraits|Image|La couverture ne prend pas les extraits temporels. Choisissez Entier.',
+'it':'Intero|Segmenti|Immagine|La copertina non usa segmenti temporali. Seleziona Intero.',
+'ru':'Целиком|Отрезки|Изображение|Обложка не использует временные отрезки. Выберите «Целиком».',
+'ar':'بالكامل|المقاطع|صورة|صورة الغلاف لا تستخدم المقاطع الزمنية. اختر بالكامل.',
+'uk':'Повністю|Уривки|Зображення|Обкладинка не використовує часові уривки. Виберіть «Повністю».',
+'az':'Hamısı|Hissələr|Şəkil|Üzlük şəkli vaxt hissələrini istifadə etmir. Hamısı seçin.',
+'tk':'Hemmesi|Bölekler|Surat|Daşky surat wagt böleklerini ulanmaýar. Hemmesi saýlaň.',
+'uz':'Hammasi|Kesimlar|Rasm|Muqova rasmi vaqt kesimlarini ishlatmaydi. Hammasini tanlang.',
+'kk':'Толығымен|Үзінділер|Сурет|Мұқаба уақыт үзінділерін қолданбайды. Толығымен таңдаңыз.',
+'ky':'Толугу менен|Үзүндүлөр|Сүрөт|Мукаба убакыт үзүндүлөрүн колдонбойт. Толугун тандаңыз.',
+'ug':'ھەممىسى|بۆلەكلەر|رەسىم|مۇقاۋا رەسىمى ۋاقىت بۆلەكلىرىنى ئىشلەتمەيدۇ. ھەممىسىنى تاللاڭ.',
+'tt':'Тулысынча|Өзекләр|Рәсем|Тышлык вакыт өзекләрен кулланмый. Тулысынча сайлагыз.',
+'ba':'Тулыһынса|Өҙөктәр|Һүрәт|Тышлыҡ ваҡыт өҙөктәрен ҡулланмай. Тулыһынса һайлағыҙ.',
+'gag':'Hepsi|Parçalar|Resim|Kapak resmi zaman parçalarını kullanmaz. Hepsi seçin.',
+'crh':'Episi|Parçalar|Resim|Qapaq resmi zaman parçalarını qullanmay. Episi saylañız.',
+'kaa':'Tolıq|Bólekler|Súwret|Muqaba waqıt bóleklerin qollanbaydı. Tolıq tańlań.',
+'kum':'Бютюн|Кесеклер|Сурат|Къапакъ сурат заман кесеклерин къолламай. Бютюн сайлагъыз.',
+'nog':'Толы|Кесеклер|Суврет|Капак суврет заман кесеклерин колланмайды. Толы сайланыз.',
+'sah':'Бүтүннүү|Быһыктар|Ойуу|Хахха ойуута кэм быһыктарын туттубат. Бүтүннүү тал.',
+'cv':'Пӗтӗмпех|Татӑксем|Ӳкерчӗк|Хуплашка вӑхӑт татӑкӗсене усӑ курмасть. Пӗтӗмпех суйла.',
+'tyv':'Бүтүн|Кезектер|Чурук|Кап чуруу үениң кезектерин ажыглавас. Бүтүнүн шили.',
+'kjh':'Пӱдӱн|Кизектер|Сурых|Хап сурых ӧй кизектерін хайланмача. Пӱдӱнін талла.',
+'alt':'Бӱдӱн|Кезектер|Јурук|Кап јурук ӧй кезектерин тузаланбайт. Бӱдӱнин талда.',
+'cjs':'Пӱтӱн|Кезектер|Чурук|Кап чурук ӧй кезектерин тузаланмас. Пӱтӱнин талла.',
+'krc':'Бютюн|Кесекле|Сурат|Къапакъ сурат заман кесеклени хайырланмайды. Бютюн сайлагъыз.',
+}
+def copy(code):
+    whole,cuts,image,unsupported=ROWS[code].split('|')
+    return dict(whole=whole,cuts=cuts,image=image,unsupported=unsupported)

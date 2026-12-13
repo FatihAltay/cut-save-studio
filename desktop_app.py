@@ -1,0 +1,29 @@
+"""Canonical product UI construction for the executable and development launcher."""
+
+def create_app(studio=None):
+    if studio is None:
+        import StudioPro as studio
+    from desktop_design_preview import install
+    # Do not monkey-patch CTk/Tk constructors or withdraw during construction:
+    # native title-bar callbacks can restore a cached withdrawn window state.
+    app = studio.ModernDownloaderStudio()
+    try:
+        install(app)
+        from modern_brand_header import WorkspaceBrand
+        app.workspace_brand = WorkspaceBrand(app)
+    except Exception:
+        app.destroy()
+        raise
+    from window_reveal import reveal_when_settled
+    hooks = []
+    workspace = getattr(app, 'design_workspace', None)
+    if workspace is not None:
+        from desktop_download_copy import fit_controls
+        hooks.append(lambda: fit_controls(workspace))
+    polish = getattr(app, 'ui_polish', None)
+    if polish is not None:
+        # Run the polish layer's periodic pass once on the settled page, so its
+        # first tick cannot move anything after the window is shown.
+        hooks.append(polish.settle_once)
+    reveal_when_settled(app, before_show=hooks)
+    return app

@@ -1,0 +1,59 @@
+name: Desktop smoke (Windows)
+# D2: desktop engine/UI-logic tests on pull requests that touch desktop code.
+# Not a native GUI acceptance run, not a package build, no signing.
+# Cost note: Windows minutes bill at 2x Linux; one run is expected to take
+# about 6-9 minutes. The owner approves this budget before it is pushed.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '*.py'
+      - 'web/**'
+      - 'assets/shared/**'
+      - 'locales/**'
+      - 'development/test_*.py'
+      - 'development/requirements*.txt'
+      - '.github/workflows/desktop-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: desktop-smoke-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  desktop:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: .
+      PYTHONIOENCODING: utf-8
+      SCS_CRASH_DIALOG: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: choco install ffmpeg -y --no-progress
+      - run: python -m pip install -r development/requirements.txt -r development/requirements-test.txt
+      - run: python -m compileall -q -x "(node_modules|test-outputs)" .
+      - run: python development/test_crash_log.py
+      - run: python development/test_process_guard_failures.py
+      - run: python development/test_native_durable.py
+      - run: python development/test_codec_selection.py
+      - run: python development/test_window_reveal_ui.py
+      - run: python development/test_url_panel_cleanup_ui.py
+      - run: python development/test_fps_label.py
+      - run: python development/test_workspace_colors_idle.py
+      - run: python development/test_media_edge_acceptance.py
+      - run: python development/test_multi_output.py
+      - run: python development/test_portable_project.py
+      - run: python development/test_native_layer_duration.py
+      - run: python development/test_audio_scope.py
+      - run: python development/test_publication_retry.py
+      - run: python development/test_section_download.py
+      - run: python development/test_ytdlp_component.py
+      - run: python development/test_free_edition_features.py
+      - run: python development/test_download_premium.py
+      - run: python development/test_download_guard.py
+      - run: python development/test_conversion_formats.py
+      - run: python development/test_native_conversion_formats.py

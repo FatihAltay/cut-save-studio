@@ -1,0 +1,38 @@
+{
+  "base": "b159bf1",
+  "branch": "codex/owner-admin-entitlements",
+  "date": "2026-10-17",
+  "production_changed": false,
+  "real_accounts_changed": false,
+  "published": false,
+  "python_tests": {
+    "test_owner_controls": 10,
+    "test_admin_entitlements": 6,
+    "test_monthly_usage": 16,
+    "test_monthly_web": 10,
+    "test_desktop_monthly": 14,
+    "test_signed_desktop_license": 13,
+    "test_commercial_entitlements": 10,
+    "test_desktop_license_boundary": 2,
+    "test_output_budget_boundaries": 7
+  },
+  "python_total_passed": 88,
+  "frontend": {
+    "typescript": "PASS",
+    "vite_build": "PASS; existing >500 kB bundle warning",
+    "owner_controls_decimal_and_static_markup": "PASS",
+    "interactive_browser_acceptance": "not run"
+  },
+  "resolved_environment_issues": [
+    "Default Python lacked FastAPI; used existing development venv",
+    "Sandbox localhost socketpair prevented TestClient; fixture-only tests completed with approved escalation; waiting processes stopped",
+    "Copied pnpm dependencies needed scheduler; final build resolved it"
+  ],
+  "boundaries": [
+    "Existing offline device reservations preserved through original UTC month-end expiry",
+    "Admin premium live grant lasts at most 60 monotonic seconds, not persisted",
+    "Existing signed perpetual license cannot discover new limits while indefinitely offline; synchronized personal limits are enforced",
+    "Owner activation and real role/quota mutation still require parent action-time approval"
+  ],
+  "documentation": "web/ADMIN_ACCOUNTS.md"
+}

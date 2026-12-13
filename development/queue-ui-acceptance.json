@@ -1,0 +1,37 @@
+{
+  "base": "f08838f76c9386566d90ebbb1e9c84a81c86771b",
+  "branch": "fix/queue-ui-feedback",
+  "scope": "Queue presentation and owner-scoped source display metadata; queue mutation routes unchanged",
+  "result": "PASS",
+  "backend_tests": {
+    "test_queue_display.py": 2,
+    "test_web_queue_cancel.py": 2,
+    "test_queue_atomic_write.py": 3,
+    "test_photo_target.py": 7,
+    "test_admin_offline_option.py": 4,
+    "test_admin_offline_runtime.py": 13
+  },
+  "client_test_files": 30,
+  "typescript": "PASS",
+  "vite_build": "PASS; existing large-chunk advisory remains",
+  "browser": {
+    "runner": "development/test_queue_ui_browser.cjs",
+    "fixture": "web/client/test-fixtures/queue.html",
+    "engine": "isolated headless Microsoft Edge",
+    "locales": 31,
+    "themes": ["light", "dark"],
+    "viewport_widths": [320, 390, 1280],
+    "combinations": 186,
+    "checks": ["no horizontal overflow", "aligned right action columns including RTL", "44x44 touch targets", "accessible labels and tooltips", "visible keyboard focus", "focus after removal", "localized human-readable states", "record-only DELETE route", "restart failure and retry", "pause", "download URL", "expandable technical details", "stale poll cannot restore removed record", "poll error recovery", "empty queue", "mobile touch removal"],
+    "visual_inspection": ["before dark desktop", "after Turkish dark desktop", "after Turkish light mobile", "after Arabic dark mobile"],
+    "evidence_directory": "web/client/test-results/queue"
+  },
+  "reproduction": {
+    "browser": "Start Vite on 127.0.0.1:5186 in web/client; set PLAYWRIGHT_MODULE if needed; node development/test_queue_ui_browser.cjs",
+    "client": "cd web/client; node --test test_*.mjs; pnpm build",
+    "backend": "Run each listed Python script in its own interpreter; requirements from development/requirements.txt"
+  },
+  "data": "Synthetic fixtures and generated 4x4 PNGs; temporary local ASGI storage only",
+  "public_actions": "No push, PR, paid CI or deployment",
+  "blockers": []
+}

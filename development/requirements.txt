@@ -1,0 +1,25 @@
+customtkinter==6.0.0
+darkdetect==0.8.0
+packaging==26.3
+pillow==12.3.0
+pyperclip==1.11.0
+yt-dlp==2026.8.19
+tkinterdnd2==0.6.0
+python-vlc==3.0.21203
+python-docx==1.2.0
+# The desktop public URL tool shares the Web validation/runtime contract.
+fastapi==0.141.1
+yt-dlp-ejs==0.8.0
+# Windows account-session encryption uses current-user DPAPI.
+pywin32==312; sys_platform == "win32"
+
+# Preserve the verified beta.6 ASGI/TestClient compatibility with httpx 0.28.1.
+starlette==1.7.0
+
+# Ed25519 entitlement/release verification; signing is server-only.
+cryptography==50.0.2
+# Subtitles: browser impersonation for caption requests (yt-dlp's pinned version)
+curl-cffi==0.16.0
+# Offline subtitle translation (Argos Translate models)
+ctranslate2==4.9.2
+sentencepiece==0.2.3

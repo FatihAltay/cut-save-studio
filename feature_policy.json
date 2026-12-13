@@ -1,0 +1,80 @@
+{
+  "enforcement": false,
+  "payment_available": false,
+  "standard_desktop_free": true,
+  "plans": {
+    "free": {
+      "monthly_try": null,
+      "monthly_usd": null,
+      "status": "draft"
+    },
+    "plus": {
+      "monthly_try": null,
+      "monthly_usd": null,
+      "status": "draft"
+    },
+    "pro": {
+      "monthly_try": null,
+      "monthly_usd": null,
+      "status": "draft"
+    }
+  },
+  "paid_feature_allocation": "pending_approval",
+  "monthly_limit_candidates": [
+    20,
+    30
+  ],
+  "features": {
+    "download_4k": {
+      "free": true,
+      "monthly_limit": null
+    },
+    "multi_cut_download": {
+      "monthly_limit": null
+    },
+    "edit_export": {
+      "monthly_limit": null
+    },
+    "audio_normalization": {
+      "monthly_limit": null
+    },
+    "frame_export": {
+      "monthly_limit": null
+    }
+  },
+  "counting_rule": "pending_approval",
+  "account_backend": null,
+  "checkout_enabled": false,
+  "commercial_products": {
+    "desktop_monthly": {
+      "scope": "desktop_only",
+      "price": null,
+      "features": {
+        "desktop_pro": "all_product_limits_removed",
+        "technical_safety_limits": "preserved",
+        "web_rights": false
+      },
+      "status": "draft"
+    },
+    "desktop_yearly": {
+      "scope": "desktop_only",
+      "price": null,
+      "features": {
+        "desktop_pro": "all_product_limits_removed",
+        "technical_safety_limits": "preserved",
+        "web_rights": false
+      },
+      "status": "draft"
+    },
+    "desktop_perpetual": {
+      "scope": "desktop_only",
+      "price": null,
+      "features": {
+        "desktop_pro": "all_product_limits_removed",
+        "technical_safety_limits": "preserved",
+        "web_rights": false
+      },
+      "status": "draft"
+    }
+  }
+}

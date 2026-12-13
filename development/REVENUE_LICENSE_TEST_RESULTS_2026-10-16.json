@@ -1,0 +1,122 @@
+{
+  "scope": "local synthetic only",
+  "aggregate": [
+    {
+      "script": "test_signed_desktop_license.py",
+      "exit": 0,
+      "seconds": 1.11,
+      "unittest_count": 11
+    },
+    {
+      "script": "test_license_activation.py",
+      "exit": 0,
+      "seconds": 1.5,
+      "unittest_count": 4
+    },
+    {
+      "script": "test_license_panel.py",
+      "exit": 0,
+      "seconds": 0.7,
+      "unittest_count": 1
+    },
+    {
+      "script": "test_commercial_entitlements.py",
+      "exit": 0,
+      "seconds": 0.92,
+      "unittest_count": 10
+    },
+    {
+      "script": "test_desktop_license_boundary.py",
+      "exit": 0,
+      "seconds": 0.26,
+      "unittest_count": 2
+    },
+    {
+      "script": "test_revenue_policy_copy.py",
+      "exit": 0,
+      "seconds": 0.38,
+      "unittest_count": 2
+    },
+    {
+      "script": "test_desktop_monthly.py",
+      "exit": 0,
+      "seconds": 3.67,
+      "unittest_count": 14
+    },
+    {
+      "script": "test_monthly_usage.py",
+      "exit": 0,
+      "seconds": 1.48,
+      "unittest_count": 16
+    },
+    {
+      "script": "test_monthly_web.py",
+      "exit": 0,
+      "seconds": 1.96,
+      "unittest_count": 10
+    },
+    {
+      "script": "test_admin_entitlements.py",
+      "exit": 0,
+      "seconds": 1.55,
+      "unittest_count": 6
+    },
+    {
+      "script": "test_web_output_1gb.py",
+      "exit": 0,
+      "seconds": 1.25,
+      "unittest_count": 48
+    },
+    {
+      "script": "test_release_catalog.py",
+      "exit": 0,
+      "seconds": 0.21,
+      "unittest_count": null
+    },
+    {
+      "script": "test_analytics_config.py",
+      "exit": 0,
+      "seconds": 0.18,
+      "unittest_count": 3
+    },
+    {
+      "script": "test_analytics_server.py",
+      "exit": 0,
+      "seconds": 0.88,
+      "unittest_count": 3
+    },
+    {
+      "script": "test_conversion_walkthroughs.py",
+      "exit": 0,
+      "seconds": 2.28,
+      "unittest_count": null
+    }
+  ],
+  "unittest_count": 130,
+  "frontend_build": {
+    "status": "PASS",
+    "tsc_no_emit": true,
+    "vite": "7.3.6",
+    "react": "19.3.0",
+    "rollup": "4.63.2",
+    "source_digest": "2238bda67af79c6bba47c2d28ff7e8d2fc42fcb3d06fc876b4851eb94e1b866f"
+  },
+  "browser_monthly": "PASS",
+  "production_keys_created": false,
+  "production_configured": false,
+  "published_binary_tested": false,
+  "seven_day_policy_followup": {
+    "approved_offline_seconds": 604800,
+    "script": "test_signed_desktop_license.py",
+    "exit": 0,
+    "unittest_count": 12,
+    "checks": [
+      "default seven days",
+      "paid expiry cap",
+      "exact cutoff",
+      "perpetual eligible release remains unlimited offline",
+      "factory default uses approved policy"
+    ],
+    "production_mutations": false
+  }
+}
