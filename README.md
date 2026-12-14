@@ -55,7 +55,9 @@ Kurulum dosyası ve kurulum gerektirmeyen taşınabilir (portable) zip
 - **Sistem:** Windows 10 / 11, 64 bit (Windows 11'de denendi).
 - Ücretsiz kod imzalama başvurusu kabul edilene kadar Windows "bilgisayarınızı
   korudu" uyarısı gösterebilir: **Ek bilgi → Yine de çalıştır**. Ayrıntılar:
-  [Kod imzalama politikası](docs/CODE_SIGNING_POLICY.md).
+  [Kod imzalama politikası](docs/CODE_SIGNING_POLICY.md). Kod imzalama:
+  [SignPath.io](https://about.signpath.io/) ücretsiz hizmeti, sertifika
+  [SignPath Foundation](https://signpath.org/) (başvuru inceleniyor).
 
 ## Hata bildirimi ve iletişim
 
@@ -120,6 +122,10 @@ languages, including 20 Turkic languages.
 
 The installer is not code-signed yet, so Windows may show a SmartScreen
 warning: *More info → Run anyway*.
+
+Code signing: free code signing provided by [SignPath.io](https://about.signpath.io/),
+certificate by [SignPath Foundation](https://signpath.org/) (application in review).
+See the [code signing policy](docs/CODE_SIGNING_POLICY.md).
 
 No telemetry. Only download content you have the right to download.
 
