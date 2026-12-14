@@ -46,6 +46,15 @@ def convert_image(source,dest,fmt,compressed=False,options=None):
             im=pixel_art.apply(im,**pixel)
             if exif:im.info['exif']=exif.tobytes()
             if target=='JPEG':warnings.append('Pixel art için PNG önerilir; JPEG pikselleri bulanıklaştırır.')
+        jigsaw=options.get('puzzle')
+        if jigsaw is not None:
+            # Cut lines go on top of the final picture (after resize and pixel art), before alpha flattening.
+            import puzzle
+            if not isinstance(jigsaw,dict) or set(jigsaw)-set(puzzle.OPTION_KEYS):raise LocalizedError('Puzzle ayarları geçersiz.')
+            if pixel is None and getattr(original,'is_animated',False):warnings.append('Animasyonlu görselin yalnız ilk karesi işlendi.')
+            exif=im.getexif()
+            im=puzzle.apply(im,**jigsaw)
+            if exif:im.info['exif']=exif.tobytes()
         if target in ('JPEG','BMP') and ('A' in im.getbands() or 'transparency' in im.info):
             background=options.get('alpha','Seçim gerekli')
             if background not in ('Beyaz','Siyah'):raise ValueError('Bu format şeffaflığı korumaz. Beyaz veya siyah arka planı açıkça seçin.')

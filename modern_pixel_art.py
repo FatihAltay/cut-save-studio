@@ -4,10 +4,11 @@ One shared section (settings + before/after preview) is used wherever pixel art
 can be chosen. The pixel_art engine is imported only when a section is opened,
 so start-up is unchanged and Classic never loads any of this.
 """
+import os
 import threading
 import tkinter as tk
 import localized_widgets as ctk
-from localization import RawText
+from localization import Message, RawText
 
 BUILTIN_FORMATS=('PNG','JPG / JPEG','WEBP','BMP','TIFF','ICO')
 IMAGE_CATEGORY='Görsel Formatı Değiştir'
@@ -151,7 +152,7 @@ class PixelArtSection(ctk.CTkFrame):
         self.dither=ctk.CTkCheckBox(frame,text='Titreme (dither)',command=self.changed);self.dither.pack(anchor='w',pady=3)
         self.native=ctk.CTkCheckBox(frame,text='Küçük çıktı (blok başına 1 piksel)',command=self.changed);self.native.pack(anchor='w',pady=3)
         self.jpeg_hint=ctk.CTkLabel(frame,text='Pixel art için PNG önerilir; JPEG pikselleri bulanıklaştırır.',justify='left',wraplength=TEXT_WIDTH,anchor='w')
-        self.preview_frame=self.make_preview(frame)
+        if not hasattr(self,'preview'):self.preview_frame=self.make_preview(frame)
         self.note=ctk.CTkLabel(frame,text=self.note_text,justify='left',wraplength=TEXT_WIDTH,anchor='w')
         if self.note_text:self.note.pack(fill='x',pady=(0,6))
         workspace=getattr(self.app,'design_workspace',None)
@@ -170,16 +171,32 @@ class PixelArtSection(ctk.CTkFrame):
     def toggled(self):
         if self.active_choice():
             if self.settings is None:self.build_settings()
-            self.settings.pack(fill='x',padx=8,pady=(0,6));self.show_preview(True);self.changed()
-        elif self.settings is not None:self.settings.pack_forget();self.show_preview(False)
+            before=getattr(self,'settings_before',None)
+            self.settings.pack(fill='x',padx=8,pady=(0,6),**({'before':before} if before is not None else {}))
+            self.show_preview(True);self.changed()
+        elif self.settings is not None:
+            self.settings.pack_forget();self.show_preview(self.active())
+            if self.active():self.changed()
         from modern_repaint import schedule
         schedule(self.app)
 
     def active_choice(self):
         return bool(self.effect.get())
 
-    def active(self):
+    def pixel_active(self):
         return self.settings is not None and self.active_choice()
+
+    def active(self):
+        """Whether the preview is in use (subclasses add other effects)."""
+        return self.pixel_active()
+
+    def extra_snapshot(self):
+        """Options of a further effect drawn on top of the preview (none here)."""
+        return None
+
+    def post(self,image,extra,size):
+        """Draw a further effect on the 'after' preview; returns (image, info)."""
+        return image,None
 
     def block_moved(self,value):
         self.block_value.configure(text=RawText(f'{int(round(value))} / 10'));self.changed()
@@ -196,7 +213,7 @@ class PixelArtSection(ctk.CTkFrame):
 
     def snapshot(self):
         """pixel_art options, or None when the effect is off."""
-        if not self.active():return None
+        if not self.pixel_active():return None
         return {'level':int(round(self.block.get())),'colors':int(self.colors.get()),
                 'dither':bool(self.dither.get()),'palette':self.palette_key(),'native':bool(self.native.get())}
 
@@ -212,9 +229,9 @@ class PixelArtSection(ctk.CTkFrame):
         if not self.active() or not self.winfo_exists():return
         source=self.source()
         if source is None:self.preview.set_text('Önizleme için bir görsel seçin.');return
-        self._generation+=1;generation=self._generation;options=self.snapshot()
+        self._generation+=1;generation=self._generation;options=self.snapshot();extra=self.extra_snapshot()
         if self.preview.before is None:self.preview.set_text('Önizleme hazırlanıyor…')
-        threading.Thread(target=self.work,args=(generation,source,options),daemon=True).start()
+        threading.Thread(target=self.work,args=(generation,source,options,extra),daemon=True).start()
 
     def load(self,source):
         """Oriented copy of the source, fitted versions cached per source."""
@@ -237,16 +254,19 @@ class PixelArtSection(ctk.CTkFrame):
         with self._lock:self._cache_key,self._cache=key,(im,before)
         return im,before
 
-    def work(self,generation,source,options):
+    def work(self,generation,source,options,extra=None):
         try:
             from PIL import Image
             im,before=self.load(source)
-            # Native blocks scaled with NEAREST look exactly like the full output.
-            small=self.engine.apply(im,**dict(options,native=True))
-            after=small.convert('RGBA').resize(before.size,Image.Resampling.NEAREST)
+            if options:
+                # Native blocks scaled with NEAREST look exactly like the full output.
+                small=self.engine.apply(im,**dict(options,native=True))
+                after=small.convert('RGBA').resize(before.size,Image.Resampling.NEAREST)
+            else:after=before.copy()
             checker=Image.new('RGBA',before.size,(128,128,128,255))
             before=Image.alpha_composite(checker,before);after=Image.alpha_composite(checker,after)
-            result=('image',(before.convert('RGB'),after.convert('RGB')))
+            after,info=self.post(after.convert('RGB'),extra,im.size)
+            result=('image',(before.convert('RGB'),after.convert('RGB'),info))
         except Exception as exc:result=('error',str(exc))
         try:self.after(0,lambda:self.deliver(generation,result))
         except RuntimeError:pass
@@ -255,7 +275,11 @@ class PixelArtSection(ctk.CTkFrame):
         if generation!=self._generation or not self.winfo_exists():return
         kind,value=result
         if kind=='error':self.preview.set_text(RawText(value));return
-        self.preview.set_images(*value)
+        before,after,info=value
+        self.preview.set_images(before,after);self.post_delivered(info)
+
+    def post_delivered(self,info):
+        """Show what post() reported (nothing here)."""
 
     def show_jpeg_hint(self,show):
         if self.settings is None:return
@@ -268,7 +292,115 @@ class ConvertPixelArt(PixelArtSection):
 
     def __init__(self,app):
         super().__init__(app.panel_convert,app,lambda:getattr(app,'secili_donusturulecek_dosya','') or None,'effect')
-        self._last=None;self.after(400,self.tick)
+        self._last=None;self.puzzle_settings=None;self.seed=1
+        # Puzzle output sits next to pixel art; pixel art settings open above it.
+        self.puzzle_box=ctk.CTkCheckBox(self,text='Puzzle çıktısı',command=self.puzzle_toggled)
+        self.puzzle_box.pack(anchor='w',padx=8,pady=(6,4));self.settings_before=self.puzzle_box
+        self.after(400,self.tick)
+
+    # ---- puzzle ------------------------------------------------------------
+    def build_puzzle(self):
+        import puzzle,puzzle_stl
+        self.puzzle_engine,self.stl_engine=puzzle,puzzle_stl
+        frame=self.puzzle_settings=ctk.CTkFrame(self,fg_color='transparent')
+        ctk.CTkLabel(frame,text='Parça sayısı').pack(anchor='w')
+        self.pieces=ctk.CTkOptionMenu(frame,values=[str(n) for n in puzzle.PIECE_CHOICES],command=lambda _v:self.changed())
+        self.pieces.set('48');self.pieces.pack(fill='x',pady=(0,2))
+        self.grid_label=ctk.CTkLabel(frame,text='',anchor='w');self.grid_label.pack(fill='x',pady=(0,4))
+        ctk.CTkLabel(frame,text='Çizgi rengi').pack(anchor='w')
+        self.style_keys=list(puzzle.STYLES)
+        self.style=ctk.CTkOptionMenu(frame,values=[puzzle.STYLE_LABELS[k] for k in self.style_keys],command=lambda _v:self.changed())
+        self.style.set(puzzle.STYLE_LABELS['shadow']);self.style.pack(fill='x',pady=(0,4))
+        ctk.CTkButton(frame,text='Şekli değiştir',command=self.new_shape).pack(anchor='w',pady=(2,4))
+        ctk.CTkLabel(frame,text='Yazdırıp çizgilerden keserek kendi yapbozunuzu yapın.',justify='left',wraplength=TEXT_WIDTH,anchor='w').pack(fill='x',pady=(0,6))
+        self.stl_box=ctk.CTkCheckBox(frame,text='3D yazıcı dosyası da kaydet (STL)',command=self.stl_toggled)
+        self.stl_box.pack(anchor='w',pady=3)
+        stl=self.stl_settings=ctk.CTkFrame(frame,fg_color='transparent')
+        def menu(label,values,default):
+            ctk.CTkLabel(stl,text=label).pack(anchor='w')
+            shown=[RawText(f'{v:g} mm') for v in values]
+            widget=ctk.CTkOptionMenu(stl,values=shown,command=lambda _v:self.stl_summary())
+            widget.set(f'{default:g} mm');widget.pack(fill='x',pady=(0,4));widget._mm=values
+            return widget
+        self.stl_width=menu('Boyut (uzun kenar)',puzzle_stl.WIDTH_CHOICES,150)
+        self.stl_thickness=menu('Kalınlık',puzzle_stl.THICKNESS_CHOICES,3)
+        self.stl_clearance=menu('Parça boşluğu',puzzle_stl.CLEARANCE_CHOICES,0.25)
+        self.stl_info=ctk.CTkLabel(stl,text='',anchor='w');self.stl_info.pack(fill='x')
+        ctk.CTkLabel(stl,text='3D yazıcı fotoğrafı basmaz; fotoğrafı kâğıda basıp parçaların üstüne yapıştırabilirsiniz.',
+                     justify='left',wraplength=TEXT_WIDTH,anchor='w').pack(fill='x',pady=(2,6))
+        workspace=getattr(self.app,'design_workspace',None)
+        if workspace is not None:
+            workspace.colors.apply(force=True);workspace.typography.apply()
+
+    def puzzle_active(self):
+        return self.puzzle_settings is not None and bool(self.puzzle_box.get())
+
+    def puzzle_toggled(self):
+        if self.puzzle_box.get():
+            if self.puzzle_settings is None:self.build_puzzle()
+            if not hasattr(self,'preview'):self.preview_frame=self.make_preview(None)
+            self.puzzle_settings.pack(fill='x',padx=8,pady=(0,6),after=self.puzzle_box)
+            self.show_preview(True);self.changed()
+        elif self.puzzle_settings is not None:
+            self.puzzle_settings.pack_forget();self.show_preview(self.active())
+            if self.active():self.changed()
+
+    def stl_toggled(self):
+        if self.stl_box.get():self.stl_settings.pack(fill='x',after=self.stl_box);self.stl_summary()
+        else:self.stl_settings.pack_forget()
+
+    def new_shape(self):
+        self.seed+=1;self.changed()
+
+    def style_key(self):
+        label=self.style.get()
+        return next((k for k in self.style_keys if self.puzzle_engine.STYLE_LABELS[k]==label),'shadow')
+
+    def puzzle_snapshot(self):
+        """puzzle options for image_convert, or None."""
+        if not self.puzzle_active():return None
+        return {'pieces':int(self.pieces.get()),'style':self.style_key(),'seed':self.seed}
+
+    def stl_snapshot(self):
+        if not self.puzzle_active() or not self.stl_box.get():return None
+        def mm(widget):return widget._mm[[f'{v:g} mm' for v in widget._mm].index(widget.get())]
+        return {'width_mm':mm(self.stl_width),'thickness_mm':mm(self.stl_thickness),'clearance_mm':mm(self.stl_clearance)}
+
+    def stl_summary(self):
+        stl=self.stl_snapshot();size=getattr(self,'_source_size',None)
+        if not stl or not size:self.stl_info.configure(text='');return
+        long=stl['width_mm'];w,h=size
+        mm=(long,round(long*h/w)) if w>=h else (round(long*w/h),long)
+        self.stl_info.configure(text=Message('{0} × {1} mm · {2} mm kalınlık',mm[0],mm[1],RawText(f"{stl['thickness_mm']:g}")))
+
+    def active(self):
+        return self.pixel_active() or self.puzzle_active()
+
+    def extra_snapshot(self):
+        return self.puzzle_snapshot()
+
+    def post(self,image,extra,size):
+        if not extra:return image,None
+        import math
+        from PIL import Image
+        cols,rows=self.puzzle_engine.grid(size[0],size[1],extra['pieces'])
+        error=None
+        if size[0]/cols<self.puzzle_engine.MIN_PIECE or size[1]/rows<self.puzzle_engine.MIN_PIECE:
+            error=Message('Görsel puzzle için çok küçük; her parça en az {0} piksel olmalı.',self.puzzle_engine.MIN_PIECE)
+        # The preview is small: draw on an enlarged copy so every piece has room,
+        # then scale back. The pattern is in normalised coordinates, so it matches the output.
+        need=max(1,math.ceil(self.puzzle_engine.MIN_PIECE*2*cols/image.width),math.ceil(self.puzzle_engine.MIN_PIECE*2*rows/image.height))
+        big=image.resize((image.width*need,image.height*need),Image.Resampling.NEAREST) if need>1 else image
+        drawn=self.puzzle_engine.apply(big,**extra)
+        if need>1:drawn=drawn.resize(image.size,Image.Resampling.LANCZOS)
+        return drawn,(cols,rows,error,size)
+
+    def post_delivered(self,info):
+        if self.puzzle_settings is None:return
+        if not info:self.grid_label.configure(text='');return
+        cols,rows,error,size=info;self._source_size=size
+        self.grid_label.configure(text=error if error else Message('{0} × {1} = {2} parça',cols,rows,cols*rows))
+        self.stl_summary()
 
     def make_preview(self,frame):
         # The left column under the source is empty: a larger preview lives there.
@@ -303,7 +435,7 @@ class ConvertPixelArt(PixelArtSection):
         elif not visible and self.winfo_manager():self.pack_forget()
         self.show_preview(visible and self.active())
         if self.active():
-            self.show_jpeg_hint(app.combo_c_hedef_fmt.get()=='JPG / JPEG')
+            if self.pixel_active():self.show_jpeg_hint(app.combo_c_hedef_fmt.get()=='JPG / JPEG')
             path=self.source()
             if path!=self._last:self._last=path;self.changed()
         self.after(400,self.tick)
@@ -329,8 +461,37 @@ def thumbnail_section(master,app,metadata):
     return PixelArtSection(master,app,source,'copy')
 
 
+def install_stl(app):
+    """After an image conversion with a puzzle, also write the 3D-printer STL next to it."""
+    original=app.donustur_worker
+    def work(*args,**kwargs):
+        args=list(args)
+        options=args[6] if len(args)>6 else kwargs.get('options')
+        stl=None
+        if isinstance(options,dict) and '_stl' in options:
+            options=dict(options);stl=options.pop('_stl')
+            if len(args)>6:args[6]=options
+            else:kwargs['options']=options
+        result=original(*args,**kwargs)
+        if stl and isinstance(result,dict) and result.get('path') and options.get('puzzle'):
+            try:
+                from puzzle_stl import save_stl_copy
+                made=save_stl_copy(result['path'],options['puzzle'],stl)
+                path=str(made['path'] if isinstance(made,dict) else made)
+                app.after(0,lambda:app.gecmise_ekle(baslik=os.path.basename(path),yol=path,eylem='Dönüştürüldü',
+                                                     detaylar=f"STL | {made.get('pieces','?')} | {made.get('width_mm','?')}×{made.get('height_mm','?')} mm" if isinstance(made,dict) else 'STL'))
+                result=dict(result,stl=path)
+            except Exception as exc:
+                from tkinter import messagebox
+                text=str(exc)
+                app.after(0,lambda:messagebox.showwarning('Puzzle çıktısı',text))
+        return result
+    app.donustur_worker=work
+
+
 def install(app):
     app.conversion_pixel_art=ConvertPixelArt(app)
+    install_stl(app)
     app.photo_pixel_art=PhotoPixelArt(app)
     area=getattr(app,'modern_working_area',None)
     if area is not None and app.combo_tur.get()==PHOTO_KIND:area.media(False,True)

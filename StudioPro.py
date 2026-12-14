@@ -2395,6 +2395,17 @@ class ModernDownloaderStudio(ctk.CTk):
                 messagebox.showerror('Pixel art','Pixel art yalnız PNG, JPEG, WebP, BMP, TIFF ve ICO çıktısında kullanılabilir.');return
             options=options or {}
             options['pixel_art']=pixel_options
+        # Puzzle cut lines (and an optional 3D-printer STL) on the same image output.
+        puzzle_options=pixel_art.puzzle_snapshot() if pixel_art is not None and kat=='Görsel Formatı Değiştir' and hasattr(pixel_art,'puzzle_snapshot') else None
+        if puzzle_options:
+            from modern_pixel_art import BUILTIN_FORMATS
+            if fmt not in BUILTIN_FORMATS:
+                self.btn_donustur_baslat.configure(state='normal')
+                messagebox.showerror('Puzzle çıktısı','Pixel art yalnız PNG, JPEG, WebP, BMP, TIFF ve ICO çıktısında kullanılabilir.');return
+            options=options or {}
+            options['puzzle']=puzzle_options
+            stl=pixel_art.stl_snapshot()
+            if stl:options['_stl']=stl
         self._convert_cancel_event.clear()
         self.btn_donustur_iptal.configure(state='normal' if kat in ('Video Dönüştür', 'Ses Dönüştür', 'Videoyu Sese Dönüştür', 'Görsel Formatı Değiştir') else 'disabled')
         threading.Thread(target=self.donustur_worker, args=(kaynak, kat, fmt, sikistir, target_bitrate, hedef_klasor, options), daemon=True).start()

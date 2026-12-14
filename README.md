@@ -41,6 +41,9 @@ abonelik veya sunucu yoktur.
   fotoğraf gönderileri ile doğrudan görsel bağlantıları indirilebilir. Görsel
   dönüştürmede, kapak görselinde ve fotoğraf indirmede isteğe bağlı pixel art
   kopyası: 0–10 düzey, renk sayısı, paletler, kaydırmalı önce/sonra önizleme.
+- **Puzzle çıktısı:** fotoğrafın üzerine gerçek yapboz kesim çizgileri; 12'den 500'e
+  parça sayısı, açık/koyu çizgi, yeni şekil. İstersen 3D yazıcı için STL dosyası
+  da (boyut, kalınlık, parça boşluğu seçilebilir).
 - **Toplu dönüştürme kuyruğu:** yüzlerce dosyayı ya da klasörü bırak; "bütün
   fotoğraflar GIF'e, bütün videolar MP4'e" gibi kurallar koy, seçtiğin dosyaları
   hariç tut, başka formata ya da ek formata gönder, türlere veya formatlara göre
@@ -56,6 +59,8 @@ abonelik veya sunucu yoktur.
 | ![İndirme ekranı](docs/screenshots/download.png) | ![Dönüştürme ekranı](docs/screenshots/convert.png) |
 
 ![Pixel art düzeyleri: orijinal, 1, 2, 3 ve 5. düzey](docs/screenshots/pixel-art-levels.png)
+
+![Puzzle çıktısı: solda orijinal, sağda 24 parçalık gölge yapboz çizgileri](docs/screenshots/puzzle.png)
 
 ## İndirme
 
@@ -128,7 +133,8 @@ auto-translated captions),
 channel/playlist downloads with per-item selection, local file conversion,
 animated GIF/WebP and vertical 9:16 outputs, optional GPU encoding, photo
 posts (Instagram, X, Reddit, direct images), an optional pixel art copy with a
-0-10 level and a before/after preview, a rule-based batch conversion queue
+0-10 level and a before/after preview, puzzle output (jigsaw cut lines, 12-500
+pieces, optional 3D-printer STL), a rule-based batch conversion queue
 (all photos to GIF except these, some also to JPEG, separate output folders), a
 self-updating, checksum verified yt-dlp component, and an interface in 31
 languages, including 20 Turkic languages.
