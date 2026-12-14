@@ -81,9 +81,8 @@ class SplitScroll:
         pad = int(max(0, min(pinned - self.own, right - left)))
         if abs(pad - self.pad) >= 1:
             self.pad = pad
+            # Moving the column already repaints it; no extra full-window repaint per tick.
             source.grid_configure(pady=(pad, 0))
-            from modern_repaint import schedule
-            schedule(self.app)
 
     def tick(self):
         try:

@@ -60,19 +60,26 @@ class ResizeControls(ctk.CTkFrame):
         visible=self.app.combo_c_kategori.get() in ('Video Dönüştür','Görsel Formatı Değiştir')
         if visible and not self.winfo_manager():self.pack(before=self.app.native_size_summary,fill='x',padx=20,pady=8)
         elif not visible:self.pack_forget()
-        self.preview_button.configure(state='normal' if getattr(self.app,'_convert_last_output',None) else 'disabled')
+        # This runs every 400 ms: re-configuring unchanged widgets redrew them each
+        # time and, while scrolling, left half-drawn copies of the help text on screen.
+        def state(widget,value):
+            if widget.cget('state')!=value:widget.configure(state=value)
+        state(self.preview_button,'normal' if getattr(self.app,'_convert_last_output',None) else 'disabled')
         if self.app.combo_c_kategori.get()=='Görsel Formatı Değiştir':
             fmt=self.app.combo_c_hedef_fmt.get()
-            self.app.image_quality.configure(state='normal' if fmt=='JPG / JPEG' or fmt=='WEBP' and not self.app.image_lossless.get() else 'disabled')
-            self.app.image_lossless.configure(state='normal' if fmt=='WEBP' else 'disabled')
-            self.app.image_alpha.configure(state='normal' if fmt in ('JPG / JPEG','BMP') else 'disabled')
+            state(self.app.image_quality,'normal' if fmt=='JPG / JPEG' or fmt=='WEBP' and not self.app.image_lossless.get() else 'disabled')
+            state(self.app.image_lossless,'normal' if fmt=='WEBP' else 'disabled')
+            state(self.app.image_alpha,'normal' if fmt in ('JPG / JPEG','BMP') else 'disabled')
         try:
             meta=getattr(self.app,'conversion_source_metadata',{});dims=self.dimensions(meta)
             if dims:
                 direction='Büyütme' if dims[0]>meta['width'] or dims[1]>meta['height'] else 'Küçültme' if dims!=(meta['width'],meta['height']) else 'Orijinal'
-                self.info.configure(text=Message('Orijinal: {0} × {1} → Çıktı: {2} × {3} · {4}',meta['width'],meta['height'],dims[0],dims[1],Message(direction)))
-            else:self.info.configure(text='Kaynak seçildiğinde boyutlar gösterilir.')
-        except ValueError as e:self.info.configure(text=error_text(e))
+                text=Message('Orijinal: {0} × {1} → Çıktı: {2} × {3} · {4}',meta['width'],meta['height'],dims[0],dims[1],Message(direction))
+            else:text='Kaynak seçildiğinde boyutlar gösterilir.'
+        except ValueError as e:text=error_text(e)
+        key=(str(text),getattr(text,'values',None))
+        if getattr(self,'_info_key',None)!=key:
+            self._info_key=key;self.info.configure(text=text)
         self.after(400,self.tick)
     def preview(self):
         from pathlib import Path
