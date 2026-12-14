@@ -21,10 +21,11 @@ import random
 from localization import LocalizedError
 
 PIECE_CHOICES = (12, 24, 35, 48, 70, 100, 150, 300, 500)
-# 'shadow' darkens the photo itself along the cut: no painted colour, so no white
-# strip is left on a piece's edge when the cut drifts a little off the line.
-STYLES = ('shadow', 'light', 'dark')
-STYLE_LABELS = {'shadow': 'Gölge', 'light': 'Açık', 'dark': 'Koyu'}
+# 'relief' shades the photo itself like the bevelled edge of a real jigsaw piece
+# (lit on one side, shaded on the other): no painted colour and no black line, so
+# no white or black strip is left on a piece's edge when the cut drifts a little.
+STYLES = ('relief', 'light', 'dark')
+STYLE_LABELS = {'relief': 'Kabartma', 'light': 'Açık', 'dark': 'Koyu'}
 OPTION_KEYS = ('pieces', 'style', 'seed')
 MIN_PIECE = 16
 MAX_PIXELS = 64_000_000
@@ -33,7 +34,7 @@ JITTER = 0.04    # random variation of the curve
 STEPS = 18       # polyline points per Bézier curve
 
 
-def validate(pieces=48, style='shadow', seed=1):
+def validate(pieces=48, style='relief', seed=1):
     if type(pieces) is not int or pieces not in PIECE_CHOICES:
         raise LocalizedError('Parça sayısı şunlardan biri olmalı: {0}.', ', '.join(map(str, PIECE_CHOICES)))
     if style not in STYLES or type(seed) is not int or not 0 <= seed < 2 ** 31:
@@ -146,7 +147,7 @@ def line_width(width, height):
     return max(2, round(min(width, height) / 350))
 
 
-def apply(im, pieces=48, style='shadow', seed=1):
+def apply(im, pieces=48, style='relief', seed=1):
     """Draw the puzzle over an (already oriented) image; same size out."""
     from PIL import Image, ImageDraw, ImageFilter
     validate(pieces, style, seed)
@@ -170,13 +171,14 @@ def apply(im, pieces=48, style='shadow', seed=1):
     if k != 1:
         mask = mask.resize((w, h), Image.Resampling.LANCZOS)
     rgb = base.convert('RGB')
-    if style == 'shadow':
-        from PIL import ImageEnhance
-        # A soft, slightly wider shade of the picture's own colours (55 % darker at the core).
-        soft = mask.filter(ImageFilter.GaussianBlur(max(1, lw * 0.6)))
-        soft = soft.point(lambda v: min(255, int(v * 1.6)))
-        dark = ImageEnhance.Brightness(rgb).enhance(0.45)
-        rgb = Image.composite(dark, rgb, soft)
+    if style == 'relief':
+        from PIL import ImageChops, ImageEnhance
+        # Highlight up-left of the cut, shade down-right: a bevel in the photo's own colours.
+        o = max(1, lw // 2)
+        hi = ImageChops.offset(mask, -o, -o).filter(ImageFilter.GaussianBlur(0.8)).point(lambda v: int(v * 0.85))
+        sh = ImageChops.offset(mask, o, o).filter(ImageFilter.GaussianBlur(0.8)).point(lambda v: int(v * 0.85))
+        rgb = Image.composite(ImageEnhance.Brightness(rgb).enhance(1.5), rgb, hi)
+        rgb = Image.composite(ImageEnhance.Brightness(rgb).enhance(0.66), rgb, sh)
     elif style == 'light':
         shadow = mask.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(max(1, lw)))
         rgb = Image.composite(Image.new('RGB', (w, h), (0, 0, 0)), rgb, shadow.point(lambda v: v * 0.55))
@@ -191,7 +193,7 @@ def apply(im, pieces=48, style='shadow', seed=1):
     return out
 
 
-def puzzle(im, pieces=48, style='shadow', seed=1):
+def puzzle(im, pieces=48, style='relief', seed=1):
     """Preview entry: orient by EXIF, take the first frame, apply."""
     from PIL import ImageOps
     if getattr(im, 'is_animated', False):

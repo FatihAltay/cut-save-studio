@@ -33,7 +33,9 @@ class Lines(unittest.TestCase):
         for style in puzzle.STYLES:
             out = puzzle.apply(im, pieces=24, style=style)
             self.assertEqual((out.size, out.mode), (im.size, 'RGB'))
-            changed = ImageChops.difference(im, out).convert('L').point(lambda v: 255 if v > 40 else 0)
+            # The relief bevel is meant to be subtle (no black or white line): lower threshold.
+            limit = 20 if style == 'relief' else 40
+            changed = ImageChops.difference(im, out).convert('L').point(lambda v: 255 if v > limit else 0)
             share = sum(changed.histogram()[255:]) / (im.width * im.height)
             self.assertTrue(0.01 < share < 0.25, (style, share))
 

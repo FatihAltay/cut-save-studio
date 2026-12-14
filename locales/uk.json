@@ -676,5 +676,6 @@
   "Görsel puzzle için çok küçük; her parça en az {0} piksel olmalı.": "Зображення замале для пазла; кожна деталь має бути щонайменше {0} пікселів.",
   "3D baskı ayarları geçersiz.": "Налаштування 3D-друку недійсні.",
   "Parçalar 3D baskı için çok küçük ({0} mm); daha az parça ya da daha büyük boyut seçin.": "Деталі замалі для 3D-друку ({0} мм); виберіть менше деталей або більший розмір.",
-  "Gölge": "Тінь"
+  "Gölge": "Тінь",
+  "Kabartma": "Рельєф"
 }

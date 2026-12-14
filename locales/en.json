@@ -721,5 +721,6 @@
   "Görsel puzzle için çok küçük; her parça en az {0} piksel olmalı.": "Image is too small for a puzzle; each piece must be at least {0} pixels.",
   "3D baskı ayarları geçersiz.": "3D print settings are invalid.",
   "Parçalar 3D baskı için çok küçük ({0} mm); daha az parça ya da daha büyük boyut seçin.": "Pieces are too small for 3D printing ({0} mm); choose fewer pieces or a larger size.",
-  "Gölge": "Shadow"
+  "Gölge": "Shadow",
+  "Kabartma": "Embossed"
 }

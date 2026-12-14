@@ -721,5 +721,6 @@
  "Görsel puzzle için çok küçük; her parça en az {0} piksel olmalı.": "Сурет puzzle ушын тым кишкей; ар боьлек энъ азы {0} пиксель болмага керек.",
  "3D baskı ayarları geçersiz.": "3D басув параметрлери ярамсыз.",
  "Parçalar 3D baskı için çok küçük ({0} mm); daha az parça ya da daha büyük boyut seçin.": "Боьлеклер 3D басув ушын тым кишкей ({0} mm); азырак боьлек яде уьлкенирек оьлшем сайланъыз.",
- "Gölge": "Коьлеке"
+ "Gölge": "Коьлеке",
+ "Kabartma": "Рельеф"
 }

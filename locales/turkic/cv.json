@@ -721,5 +721,6 @@
  "Görsel puzzle için çok küçük; her parça en az {0} piksel olmalı.": "Ӳкерчӗк puzzle валли ытла пӗчӗк; кашни татӑк сахалтан {0} пиксель пулмалла.",
  "3D baskı ayarları geçersiz.": "3D пичет ӗнерлевӗсем тӗрӗс мар.",
  "Parçalar 3D baskı için çok küçük ({0} mm); daha az parça ya da daha büyük boyut seçin.": "Татӑксем 3D пичет валли ытла пӗчӗк ({0} mm); сахалрах татӑк е пысӑкрах виҫе суйлӑр.",
- "Gölge": "Мӗлке"
+ "Gölge": "Мӗлке",
+ "Kabartma": "Рельеф"
 }

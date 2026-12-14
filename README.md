@@ -60,7 +60,7 @@ abonelik veya sunucu yoktur.
 
 ![Pixel art düzeyleri: orijinal, 1, 2, 3 ve 5. düzey](docs/screenshots/pixel-art-levels.png)
 
-![Puzzle çıktısı: solda orijinal, sağda 24 parçalık gölge yapboz çizgileri](docs/screenshots/puzzle.png)
+![Puzzle çıktısı: solda orijinal, sağda 24 parçalık kabartma yapboz çizgileri](docs/screenshots/puzzle.png)
 
 ## İndirme
 

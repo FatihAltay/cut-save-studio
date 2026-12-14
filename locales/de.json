@@ -674,5 +674,6 @@
   "Görsel puzzle için çok küçük; her parça en az {0} piksel olmalı.": "Das Bild ist für ein Puzzle zu klein; jedes Teil muss mindestens {0} Pixel groß sein.",
   "3D baskı ayarları geçersiz.": "Die 3D-Druckeinstellungen sind ungültig.",
   "Parçalar 3D baskı için çok küçük ({0} mm); daha az parça ya da daha büyük boyut seçin.": "Die Teile sind für den 3D-Druck zu klein ({0} mm); wählen Sie weniger Teile oder eine größere Größe.",
-  "Gölge": "Schatten"
+  "Gölge": "Schatten",
+  "Kabartma": "Relief"
 }

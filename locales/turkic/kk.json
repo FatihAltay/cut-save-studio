@@ -721,5 +721,6 @@
  "Görsel puzzle için çok küçük; her parça en az {0} piksel olmalı.": "Кескін puzzle үшін тым кішкентай; әр бөлік кемінде {0} пиксель болуы керек.",
  "3D baskı ayarları geçersiz.": "3D басып шығару баптаулары жарамсыз.",
  "Parçalar 3D baskı için çok küçük ({0} mm); daha az parça ya da daha büyük boyut seçin.": "Бөліктер 3D басып шығару үшін тым кішкентай ({0} mm); азырақ бөлік немесе үлкенірек өлшем таңдаңыз.",
- "Gölge": "Көлеңке"
+ "Gölge": "Көлеңке",
+ "Kabartma": "Бедер"
 }

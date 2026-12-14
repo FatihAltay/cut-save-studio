@@ -721,5 +721,6 @@
  "Görsel puzzle için çok küçük; her parça en az {0} piksel olmalı.": "Рәсем puzzle өчен бик кечкенә; һәр кисәк ким дигәндә {0} пиксель булырга тиеш.",
  "3D baskı ayarları geçersiz.": "3D басма көйләүләре дөрес түгел.",
  "Parçalar 3D baskı için çok küçük ({0} mm); daha az parça ya da daha büyük boyut seçin.": "Кисәкләр 3D басма өчен бик кечкенә ({0} mm); азрак кисәк яки зуррак зурлык сайлагыз.",
- "Gölge": "Күләгә"
+ "Gölge": "Күләгә",
+ "Kabartma": "Рельеф"
 }

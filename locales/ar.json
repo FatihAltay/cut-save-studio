@@ -696,5 +696,6 @@
   "Görsel puzzle için çok küçük; her parça en az {0} piksel olmalı.": "الصورة صغيرة جدًا لأحجية؛ يجب ألا تقل كل قطعة عن {0} بكسل.",
   "3D baskı ayarları geçersiz.": "إعدادات الطباعة ثلاثية الأبعاد غير صالحة.",
   "Parçalar 3D baskı için çok küçük ({0} mm); daha az parça ya da daha büyük boyut seçin.": "القطع صغيرة جدًا للطباعة ثلاثية الأبعاد ({0} مم)؛ اختر قطعًا أقل أو حجمًا أكبر.",
-  "Gölge": "ظل"
+  "Gölge": "ظل",
+  "Kabartma": "نقش بارز"
 }

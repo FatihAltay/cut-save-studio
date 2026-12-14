@@ -721,5 +721,6 @@
  "Görsel puzzle için çok küçük; her parça en az {0} piksel olmalı.": "Resim puzzle için pek küçük; her parça en az {0} piksel lääzım olsun.",
  "3D baskı ayarları geçersiz.": "3D tiparlama ayarları yannış.",
  "Parçalar 3D baskı için çok küçük ({0} mm); daha az parça ya da daha büyük boyut seçin.": "Parçalar 3D tiparlama için pek küçük ({0} mm); taa az parça osa taa büük ölçü seçin.",
- "Gölge": "Gölgä"
+ "Gölge": "Gölgä",
+ "Kabartma": "Kabartma"
 }

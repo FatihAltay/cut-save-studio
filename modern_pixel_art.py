@@ -310,7 +310,7 @@ class ConvertPixelArt(PixelArtSection):
         ctk.CTkLabel(frame,text='Çizgi rengi').pack(anchor='w')
         self.style_keys=list(puzzle.STYLES)
         self.style=ctk.CTkOptionMenu(frame,values=[puzzle.STYLE_LABELS[k] for k in self.style_keys],command=lambda _v:self.changed())
-        self.style.set(puzzle.STYLE_LABELS['shadow']);self.style.pack(fill='x',pady=(0,4))
+        self.style.set(puzzle.STYLE_LABELS['relief']);self.style.pack(fill='x',pady=(0,4))
         ctk.CTkButton(frame,text='Şekli değiştir',command=self.new_shape).pack(anchor='w',pady=(2,4))
         ctk.CTkLabel(frame,text='Yazdırıp çizgilerden keserek kendi yapbozunuzu yapın.',justify='left',wraplength=TEXT_WIDTH,anchor='w').pack(fill='x',pady=(0,6))
         self.stl_box=ctk.CTkCheckBox(frame,text='3D yazıcı dosyası da kaydet (STL)',command=self.stl_toggled)
@@ -354,7 +354,7 @@ class ConvertPixelArt(PixelArtSection):
 
     def style_key(self):
         label=self.style.get()
-        return next((k for k in self.style_keys if self.puzzle_engine.STYLE_LABELS[k]==label),'shadow')
+        return next((k for k in self.style_keys if self.puzzle_engine.STYLE_LABELS[k]==label),'relief')
 
     def puzzle_snapshot(self):
         """puzzle options for image_convert, or None."""

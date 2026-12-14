@@ -674,5 +674,6 @@
   "Görsel puzzle için çok küçük; her parça en az {0} piksel olmalı.": "L’image est trop petite pour un puzzle ; chaque pièce doit faire au moins {0} pixels.",
   "3D baskı ayarları geçersiz.": "Les réglages d’impression 3D ne sont pas valides.",
   "Parçalar 3D baskı için çok küçük ({0} mm); daha az parça ya da daha büyük boyut seçin.": "Les pièces sont trop petites pour l’impression 3D ({0} mm) ; choisissez moins de pièces ou une taille plus grande.",
-  "Gölge": "Ombre"
+  "Gölge": "Ombre",
+  "Kabartma": "Relief"
 }
