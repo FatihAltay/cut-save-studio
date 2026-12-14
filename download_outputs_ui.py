@@ -59,6 +59,10 @@ class Outputs:
         self.cover_box.pack(anchor='w',padx=12,pady=8)
         self.cover_preview=ctk.CTkLabel(self.thumbnail,text='—',height=100);self.cover_preview.pack(padx=12,pady=6)
         self.cover_hint=ctk.CTkLabel(self.thumbnail,text='',wraplength=580);self.cover_hint.pack(fill='x',padx=12,pady=(0,10))
+        # Optional pixel art copy of the thumbnail, previewed before download.
+        from modern_pixel_art import thumbnail_section
+        self.cover_pixel=thumbnail_section(self.thumbnail,panel.winfo_toplevel(),lambda:self.panel.metadata)
+        self.cover_pixel.effect.configure(state='disabled');self.cover_pixel.pack(fill='x',padx=4,pady=(0,8))
         self.layout()
 
     def layout(self):
@@ -97,6 +101,8 @@ class Outputs:
         if source!=self.source:
             self.source=source;self.cover_selected.set(False)
             self.cover_box.configure(state='normal' if source else 'disabled')
+            self.cover_pixel.effect.deselect();self.cover_pixel.toggled()
+            self.cover_pixel.effect.configure(state='normal' if source else 'disabled')
             if source:
                 from PIL import Image,ImageOps
                 with Image.open(source) as original:im=ImageOps.exif_transpose(original).convert('RGB');im.thumbnail((200,112))
@@ -126,5 +132,9 @@ class Outputs:
                 elif b!='Auto':options['sample_rate']=int(b.split()[0])
                 result.append({'format':fmt,'options':options})
             else:result.append({'format':fmt,'video_codec':a,'audio_codec':b,'vertical':bool(self.vertical.get())})
-        if self.cover_selected.get():result.append({'format':'PNG'})
+        pixel=self.cover_pixel.snapshot()
+        if self.cover_selected.get() or pixel:
+            cover={'format':'PNG'}
+            if pixel:cover.update(plain=bool(self.cover_selected.get()),pixel_art=pixel)
+            result.append(cover)
         return result

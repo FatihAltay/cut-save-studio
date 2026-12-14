@@ -66,3 +66,7 @@ class WorkingArea:
                 widget.pack(in_=self.optional,fill='x',pady=(0,12));widget.lift()
             if video:app.download_codecs.pack(in_=self.optional,fill='x');app.download_codecs.lift()
         self.optional.grid_remove() if photo else self.optional.grid()
+        section=getattr(app,'photo_pixel_art',None)
+        if section is not None:
+            if photo:section.pack(in_=self.primary,fill='x',pady=(0,12));section.lift()
+            else:section.pack_forget()

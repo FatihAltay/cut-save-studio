@@ -3,7 +3,7 @@
 **Ücretsiz, açık kaynak, reklamsız masaüstü video indirme, kesme ve dönüştürme uygulaması.**
 *Free, open-source, ad-free desktop app to download, cut and convert videos.* ([English below](#english))
 
-**[⬇ İndir / Download (Windows)](../../releases/tag/v0.3.0-beta.1)** · Hesap yok · Reklam yok · Telemetri yok · 31 dil
+**[⬇ İndir / Download (Windows)](../../releases/tag/v0.3.0-beta.2)** · Hesap yok · Reklam yok · Telemetri yok · 31 dil
 
 ![Kesit modu: önizleme, hızlı göz atma şeridi ve kesit aralığı](docs/screenshots/cuts.png)
 
@@ -37,6 +37,10 @@ abonelik veya sunucu yoktur.
 - **Çıktılar:** MP4, MOV, MKV, WebM, MP3, WAV, FLAC, AAC, animasyonlu GIF/WebP,
   Shorts/Reels/TikTok için dikey 9:16.
 - **Ekran kartıyla kodlama** (NVIDIA / Intel / AMD), isteğe bağlı.
+- **Fotoğraf gönderileri ve pixel art (ek araç):** Instagram, X ve Reddit
+  fotoğraf gönderileri ile doğrudan görsel bağlantıları indirilebilir. Görsel
+  dönüştürmede, kapak görselinde ve fotoğraf indirmede isteğe bağlı pixel art
+  kopyası: 0–10 düzey, renk sayısı, paletler, kaydırmalı önce/sonra önizleme.
 - **Kendini güncelleyen indirme bileşeni:** yt-dlp resmî sürümleri doğrulanarak
   otomatik güncellenir; tek tıkla uygulamayla gelen sürüme dönülür.
 - **31 dil:** Türkçe, İngilizce, Almanca, İspanyolca, Portekizce, Felemenkçe,
@@ -50,7 +54,7 @@ abonelik veya sunucu yoktur.
 ## İndirme
 
 Kurulum dosyası ve kurulum gerektirmeyen taşınabilir (portable) zip
-[Releases](../../releases/tag/v0.3.0-beta.1) sayfasındadır.
+[Releases](../../releases/tag/v0.3.0-beta.2) sayfasındadır.
 
 - **Sistem:** Windows 10 / 11, 64 bit (Windows 11'de denendi).
 - Ücretsiz kod imzalama başvurusu kabul edilene kadar Windows "bilgisayarınızı
@@ -103,7 +107,7 @@ Ekran görüntülerindeki örnek video: *Big Buck Bunny*, © Blender Foundation,
 
 ## English
 
-**[⬇ Download for Windows](../../releases/tag/v0.3.0-beta.1)** (installer or portable zip,
+**[⬇ Download for Windows](../../releases/tag/v0.3.0-beta.2)** (installer or portable zip,
 Windows 10 / 11, 64-bit) · No account · No ads · No telemetry · 31 languages
 
 Cut Save Studio downloads videos from a link, keeps only the parts you choose
@@ -116,7 +120,9 @@ storyboard filmstrip, parallel downloads, chapter and SponsorBlock cuts,
 subtitles in any number of languages as SRT (YouTube currently rate-limits
 auto-translated captions),
 channel/playlist downloads with per-item selection, local file conversion,
-animated GIF/WebP and vertical 9:16 outputs, optional GPU encoding, a
+animated GIF/WebP and vertical 9:16 outputs, optional GPU encoding, photo
+posts (Instagram, X, Reddit, direct images), an optional pixel art copy with a
+0-10 level and a before/after preview, a
 self-updating, checksum verified yt-dlp component, and an interface in 31
 languages, including 20 Turkic languages.
 

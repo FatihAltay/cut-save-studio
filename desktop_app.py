@@ -1,6 +1,9 @@
 """Canonical product UI construction for the executable and development launcher."""
 
 def create_app(studio=None):
+    # Before yt-dlp/curl_cffi load: curl cannot open a CA path with non-ASCII characters.
+    from ca_bundle import ensure_ascii_ca
+    ensure_ascii_ca()
     if studio is None:
         import StudioPro as studio
     from desktop_design_preview import install

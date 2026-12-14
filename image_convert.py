@@ -1,4 +1,4 @@
-from localization import Message
+from localization import LocalizedError,Message
 """Explicit image fidelity options, independent from Download."""
 from PIL import Image,ImageOps
 
@@ -36,6 +36,16 @@ def convert_image(source,dest,fmt,compressed=False,options=None):
         if size:
             if len(size)!=2 or min(size)<1:raise ValueError('Görsel boyutu pozitif genişlik × yükseklik olmalı.')
             im=im.resize(tuple(size),Image.Resampling.LANCZOS)
+        pixel=options.get('pixel_art')
+        if pixel is not None:
+            # After resize/size, before alpha flattening; lazy so Classic never loads it.
+            import pixel_art
+            if not isinstance(pixel,dict) or set(pixel)-set(pixel_art.OPTION_KEYS):raise LocalizedError('Pixel art ayarları geçersiz.')
+            if getattr(original,'is_animated',False):warnings.append('Animasyonlu görselin yalnız ilk karesi işlendi.')
+            exif=im.getexif()
+            im=pixel_art.apply(im,**pixel)
+            if exif:im.info['exif']=exif.tobytes()
+            if target=='JPEG':warnings.append('Pixel art için PNG önerilir; JPEG pikselleri bulanıklaştırır.')
         if target in ('JPEG','BMP') and ('A' in im.getbands() or 'transparency' in im.info):
             background=options.get('alpha','Seçim gerekli')
             if background not in ('Beyaz','Siyah'):raise ValueError('Bu format şeffaflığı korumaz. Beyaz veya siyah arka planı açıkça seçin.')

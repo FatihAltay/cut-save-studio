@@ -45,6 +45,50 @@ def safe_name(value):
         value = 'image_' + value
     return value
 
+def _extract(ydl, url):
+    """Photo entries of a link: (info, instagram, [(index, entry, image_url)])."""
+    host=(urlparse(url).hostname or '').lower()
+    instagram=host in ('instagram.com','www.instagram.com')
+    direct=Path(urlparse(url).path).suffix.lower() in ('.jpg','.jpeg','.png','.webp','.tiff','.bmp','.gif')
+    if instagram:
+        # Raw extractor result: no process_ie_result / video format selector.
+        info=PhotoInstagramIE(ydl).extract(url)
+    elif host in ('x.com','www.x.com','twitter.com','www.twitter.com'):
+        from gallery_adapters import PhotoTwitterIE
+        info=PhotoTwitterIE(ydl).extract(url)
+    elif host in ('reddit.com','www.reddit.com','old.reddit.com'):
+        from gallery_adapters import PhotoRedditIE
+        info=PhotoRedditIE(ydl).extract(url)
+    elif direct:
+        info={'id':safe_name(Path(urlparse(url).path).stem),'thumbnail':url}
+    else:
+        info=ydl.extract_info(url,download=False,process=False)
+    entries=list(info.get('entries') or [info]);info['entries']=entries
+    candidates=list(photo_items(info,instagram))
+    # A video playlist is not a gallery of video thumbnails.
+    if not instagram and len(entries)>1:
+        candidates=[c for c in candidates if c[1].get('photo_media_type')==1 or c[1].get('media_type')=='image']
+    return info,instagram,candidates
+
+def first_image(url, options=None, limit=10*1024*1024):
+    """Decoded first photo of a link, for previews only; nothing is saved."""
+    options=dict(options or {})
+    for key in ('format','postprocessors','outtmpl','progress_hooks','writethumbnail','cookiesfrombrowser'):
+        options.pop(key,None)
+    options.update(skip_download=True,ignore_no_formats_error=True)
+    with yt_dlp.YoutubeDL(options) as ydl:
+        info,_,candidates=_extract(ydl,url)
+        if not candidates:raise ValueError('no_photos')
+        _,entry,image_url=candidates[0]
+        preview=entry.get('thumbnail') or image_url
+        headers={**options.get('http_headers',{}),**info.get('http_headers',{}),**entry.get('http_headers',{})}
+        with ydl.urlopen(Request(preview,headers=headers)) as response:
+            if not response.headers.get('Content-Type','').lower().startswith('image/'):raise ValueError('Invalid preview MIME')
+            payload=response.read(limit+1)
+        if len(payload)>limit:raise ValueError('Preview too large')
+        with Image.open(io.BytesIO(payload)) as im:
+            im.load();return im.copy()
+
 def download_photos(url, folder, options=None, check_cancel=lambda:None, on_image=lambda _:None, select_images=None):
     folder=Path(folder)
     if not folder.is_dir():raise ValueError('Output directory does not exist')
@@ -58,28 +102,10 @@ def download_photos(url, folder, options=None, check_cancel=lambda:None, on_imag
     try:
         with yt_dlp.YoutubeDL(options) as ydl:
             check_cancel()
-            instagram=(urlparse(url).hostname or '').lower() in ('instagram.com','www.instagram.com')
-            direct=Path(urlparse(url).path).suffix.lower() in ('.jpg','.jpeg','.png','.webp','.tiff','.bmp','.gif')
-            if instagram:
-                # Raw extractor result: no process_ie_result / video format selector.
-                info=PhotoInstagramIE(ydl).extract(url)
-            elif (urlparse(url).hostname or '').lower() in ('x.com','www.x.com','twitter.com','www.twitter.com'):
-                from gallery_adapters import PhotoTwitterIE
-                info=PhotoTwitterIE(ydl).extract(url)
-            elif (urlparse(url).hostname or '').lower() in ('reddit.com','www.reddit.com','old.reddit.com'):
-                from gallery_adapters import PhotoRedditIE
-                info=PhotoRedditIE(ydl).extract(url)
-            elif direct:
-                info={'id':safe_name(Path(urlparse(url).path).stem),'thumbnail':url}
-            else:
-                info=ydl.extract_info(url,download=False,process=False)
-            entries=list(info.get('entries') or [info]);info['entries']=entries
+            info,instagram,candidates=_extract(ydl,url)
+            entries=info['entries']
             report['media_types']=[e.get('photo_media_type','unknown') for e in entries]
             report['entries']=len(entries)
-            candidates=list(photo_items(info,instagram))
-            # A video playlist is not a gallery of video thumbnails.
-            if not instagram and len(entries)>1:
-                candidates=[c for c in candidates if c[1].get('photo_media_type')==1 or c[1].get('media_type')=='image']
             report['items']=[{'id':str(e.get('id',i)), 'index':i,'thumbnail':e.get('thumbnail') or u,
                              'url':u,'platform':urlparse(url).hostname,'width':e.get('width'),
                              'height':e.get('height'),'title':e.get('title',''),'selected':True}

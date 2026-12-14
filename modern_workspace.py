@@ -272,6 +272,8 @@ def install(app):
     install_size_estimate(app)
     from modern_resize import install as install_resize
     install_resize(app)
+    from modern_pixel_art import install as install_pixel_art
+    install_pixel_art(app)
     from native_conversion_queue import install as install_conversion_queue
     install_conversion_queue(app)
     from modern_source_settings import install as install_source_settings

@@ -7,7 +7,7 @@ from text_action import TextActionButton
 from localization import Message
 
 class ImageSelection(ctk.CTkToplevel):
-    def __init__(self, app, items, fetch, done):
+    def __init__(self, app, items, fetch, done, transform=None):
         super().__init__(app)
         self.title('Görsel Seçimi'); self.geometry('680x560'); self.minsize(560,400)
         self.transient(app); self.configure(fg_color=brand.SURFACE)
@@ -34,7 +34,10 @@ class ImageSelection(ctk.CTkToplevel):
                 try:
                     payload=fetch(item)
                     with Image.open(io.BytesIO(payload)) as im:
-                        im.load(); size=im.size; im.thumbnail((86,76)); thumbnail=im.copy()
+                        im.load(); size=im.size
+                        # Pixel art downloads show each candidate as it will be saved.
+                        shown=transform(im) if transform else im
+                        shown.thumbnail((86,76),Image.Resampling.NEAREST if transform else Image.Resampling.BICUBIC); thumbnail=shown.copy()
                     self.results.put((i,thumbnail,size))
                 except Exception: self.results.put((i,None,None))
         threading.Thread(target=load,daemon=True).start()

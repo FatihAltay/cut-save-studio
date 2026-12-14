@@ -27,6 +27,9 @@ from localized_dialogs import filedialog, messagebox
 import localized_widgets as ctk
 from settings_store import read_settings, save_settings
 import localization
+# curl (yt-dlp's curl_cffi) cannot open a CA path with non-ASCII characters; fix it before yt-dlp loads.
+from ca_bundle import ensure_ascii_ca
+ensure_ascii_ca()
 import yt_dlp
 from PIL import Image
 from history_store import update_history
@@ -1705,7 +1708,8 @@ class ModernDownloaderStudio(ctk.CTk):
             "klasor": self.hedef_klasor,
             "cuts": cuts,
             **audio,
-            "apply_norm": self.combo_tur.get() != 'Sadece Fotoğraf' and (audio["norm"] or 'Float PCM' in self.combo_vfmt.get())
+            "apply_norm": self.combo_tur.get() != 'Sadece Fotoğraf' and (audio["norm"] or 'Float PCM' in self.combo_vfmt.get()),
+            "pixel_art": self.photo_pixel_art.snapshot() if self.combo_tur.get() == 'Sadece Fotoğraf' and getattr(self, 'photo_pixel_art', None) is not None else None
         }
 
     def formati_kuyruga_ekle(self):
@@ -1906,13 +1910,22 @@ class ModernDownloaderStudio(ctk.CTk):
                 def photo_saved(result):
                     self.gecmise_ekle(baslik=os.path.basename(result['path']), yol=result['path'],
                                      eylem='İndirildi', detaylar=f"{result['format']} | {result['width']}×{result['height']} | {result['bytes']} B", ayarlar=p)
+                    if p.get('pixel_art'):
+                        # Extra PNG copy; the original download is kept untouched.
+                        from pixel_art_files import save_pixel_copy
+                        copy = save_pixel_copy(result['path'], p['pixel_art'])
+                        self.gecmise_ekle(baslik=os.path.basename(copy), yol=str(copy), eylem='İndirildi', detaylar='PNG | Pixel art', ayarlar=p)
                 def select_images(items, fetch):
                     from image_selection import ImageSelection
                     ready=threading.Event(); result=[]
                     def done(value):result.append(value);ready.set()
                     def show():
                         if ctrl.get('cancel_flag'):done(None);return
-                        self._image_selection=ImageSelection(self,items,fetch,done)
+                        transform=None
+                        if p.get('pixel_art'):
+                            from pixel_art_files import thumbnail_transform
+                            transform=thumbnail_transform(p['pixel_art'])
+                        self._image_selection=ImageSelection(self,items,fetch,done,transform=transform)
                     self.after(0,show)
                     while not ready.wait(.2):check_photo_cancel()
                     return result[0]
@@ -2362,6 +2375,15 @@ class ModernDownloaderStudio(ctk.CTk):
             except ValueError as exc:
                 self.btn_donustur_baslat.configure(state="normal")
                 messagebox.showerror("Çözünürlük",str(exc));return
+        pixel_art=getattr(self,'conversion_pixel_art',None)
+        pixel_options=pixel_art.snapshot() if pixel_art is not None and kat=='Görsel Formatı Değiştir' else None
+        if pixel_options:
+            from modern_pixel_art import BUILTIN_FORMATS
+            if fmt not in BUILTIN_FORMATS:
+                self.btn_donustur_baslat.configure(state='normal')
+                messagebox.showerror('Pixel art','Pixel art yalnız PNG, JPEG, WebP, BMP, TIFF ve ICO çıktısında kullanılabilir.');return
+            options=options or {}
+            options['pixel_art']=pixel_options
         self._convert_cancel_event.clear()
         self.btn_donustur_iptal.configure(state='normal' if kat in ('Video Dönüştür', 'Ses Dönüştür', 'Videoyu Sese Dönüştür', 'Görsel Formatı Değiştir') else 'disabled')
         threading.Thread(target=self.donustur_worker, args=(kaynak, kat, fmt, sikistir, target_bitrate, hedef_klasor, options), daemon=True).start()

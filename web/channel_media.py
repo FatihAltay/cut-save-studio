@@ -18,8 +18,12 @@ def tab_url(url,tab='original'):
     if not base[-1]:raise ValueError('channel_tab_requires_channel')
     return 'https://www.youtube.com'+'/'.join(base)+'/'+tab
 
+def _rank(x):return ((x.get('preference') or 0), (x.get('width') or 0)*(x.get('height') or 0))
 def best(images):
-    return max((x for x in images if x.get('url')),key=lambda x:((x.get('preference') or 0), (x.get('width') or 0)*(x.get('height') or 0)),default=None)
+    return max((x for x in images if x.get('url')),key=_rank,default=None)
+def ranked(images):
+    """Images with a URL, best first (same order best() uses)."""
+    return sorted((x for x in images if x.get('url')),key=_rank,reverse=True)
 def filename(text):
     value=re.sub(r'[<>:"/\\|?*\x00-\x1f]','_',str(text)).strip(' .')[:110] or 'media'
     if value.split('.')[0].upper() in ('CON','PRN','AUX','NUL',*(f'COM{i}' for i in range(1,10)),*(f'LPT{i}' for i in range(1,10))):value='_'+value

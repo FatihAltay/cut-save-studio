@@ -236,12 +236,16 @@ def main():
             # Retain extractor information only in this owned job directory.
             # Later format exports reuse it; network requests still use Guarded.
             (folder/'source-info.json').write_text(json.dumps(ydl.sanitize_info(info)),encoding='utf-8')
-            from web.channel_media import best,image
-            thumbnail=(best(info.get('thumbnails') or []) or {}).get('url') or info.get('thumbnail')
-            if thumbnail:
+            from web.channel_media import ranked,image
+            # The best listed size (e.g. YouTube maxresdefault) is missing for many
+            # older or low-resolution videos (HTTP 404): fall back to the next ones.
+            candidates=[x['url'] for x in ranked(info.get('thumbnails') or [])][:4]
+            if info.get('thumbnail') and info['thumbnail'] not in candidates:candidates.append(info['thumbnail'])
+            for thumbnail in candidates:
+                (folder/'thumbnail.part').unlink(missing_ok=True)  # a failed try may leave it
                 try:
                     cover=image(ydl,thumbnail,folder,'thumbnail',limit=5_000_000)
-                    output['thumbnail_file']=cover['file']
+                    output['thumbnail_file']=cover['file'];output.pop('thumbnail_unavailable',None);break
                 except Exception:output['thumbnail_unavailable']=True
         if spec['operation']=='download':
             path=Path(ydl.prepare_filename(info)).resolve()

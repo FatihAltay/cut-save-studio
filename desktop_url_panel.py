@@ -510,6 +510,10 @@ class URLPanel(PreviewNavigation,ctk.CTkFrame):
         self.closed=True;self.release_player()
         if self.asset_job:self.asset_job.cancel()
         if self.session:self.session.close()
+    def offer_photos(self,value):
+        """Photo posts have no video: offer the photo downloader instead (Modern only)."""
+        from modern_photo_download import is_photo_link
+        if hasattr(self,'photo_box') and is_photo_link(value):self.photo_box.offer(value)
     def poll(self):
         if self.closed:return
         if getattr(self,'_asset_language',None)!=localization.language:
@@ -524,6 +528,7 @@ class URLPanel(PreviewNavigation,ctk.CTkFrame):
             self.audio_only=False
             self.reset_controls();self.refresh_lists();self.timeline.set_duration(0);self.clock.configure(text='—');self.in_var.set('');self.out_var.set('')
             if hasattr(self,'extras'):self.extras.refresh(None)
+            if hasattr(self,'photo_box'):self.photo_box.hide()
             self.status.configure(text=text('inspect') if value else text('ready'));self.result_label.configure(text='')
         if self.pending is not None and time.monotonic()-self.changed_at>.65:
             self.pending=None
@@ -556,6 +561,7 @@ class URLPanel(PreviewNavigation,ctk.CTkFrame):
                             # Audio-only sources (SoundCloud, podcasts): no video controls to offer.
                             self.audio_only=self.metadata.get('has_audio') is not False
                             self.status.configure(text=text('audio_only' if self.audio_only else 'no_media'))
+                            if not self.audio_only:self.offer_photos(value)
                             if self.cut_mode:self.switch_mode(False)
                             if self.audio_only and not any(v.get() for f,v in self.outputs_ui.selected.items() if f in ('MP3','WAV','FLAC','AAC')):
                                 for f,v in self.outputs_ui.selected.items():v.set(f=='MP3')
@@ -583,6 +589,7 @@ class URLPanel(PreviewNavigation,ctk.CTkFrame):
                 else:
                     err=self.session.error or '';key='cancelled' if self.session.state=='cancelled' else 'disk' if err=='insufficient_disk_space' else 'runtime' if err=='youtube_js_runtime_unavailable' else 'blocked' if 'blocked' in err or 'denied' in err else 'error'
                     self.status.configure(text=text(key))
+                    if op=='inspect' and key=='error':self.offer_photos(value)
                 if op=='export':self.result_label.configure(text=self.status.cget('text'))
                 if op in ('export','recover'):self.refresh_recover()
                 if self.metadata:self.change('fps')
@@ -638,6 +645,8 @@ def open_panel(app,url=''):
 def install(app):
     import sys
     app.public_url_panel=URLPanel(app);app._url_legacy=False
+    from modern_photo_download import install as install_photo_box
+    install_photo_box(app.public_url_panel)
     original=app.sekme_degistir
     def switch(tab):
         app.public_url_panel.pack_forget();original(tab)

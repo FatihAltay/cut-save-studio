@@ -51,6 +51,9 @@ class DownloadQueue(LocalEditQueue):
                     cover=Path(row['thumbnail'])
                     if not cover.resolve().is_relative_to((self.root/jid).resolve()) or self.digest(cover)!=row['thumbnail_sha256']:raise ValueError('queue_thumbnail_changed')
                     target=export_asset(cover,folder,'artwork','PNG',owner)
+                    if item.get('pixel_art'):
+                        from pixel_art_files import save_pixel_copy
+                        target=save_pixel_copy(target,item['pixel_art'],folder)
                     result={'items':[],'kind':'thumbnail'};job.update(result_path=target,result=result);name=item['name']
                 elif item.get('kind')=='animated':
                     from output_effects import animated

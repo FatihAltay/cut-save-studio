@@ -20,7 +20,14 @@ def build_plan(metadata,values,groups,outputs,*,premium=False):
         seen.add(fmt)
         if fmt=='PNG':
             if not metadata.get('_thumbnail'):raise ValueError('thumbnail_unavailable')
-            plan.append(dict(name='Thumbnail',kind='thumbnail'));continue
+            if output.get('plain',True):plan.append(dict(name='Thumbnail',kind='thumbnail'))
+            if output.get('pixel_art') is not None:
+                import pixel_art
+                options=output['pixel_art']
+                if not isinstance(options,dict) or set(options)-set(pixel_art.OPTION_KEYS):raise ValueError('invalid_pixel_art_options')
+                pixel_art.validate(**options)
+                plan.append(dict(name='Thumbnail_pixel',kind='thumbnail',pixel_art=options))
+            continue
         if fmt in ('GIF','WEBP'):
             for group in groups:
                 spec,_=selection(metadata,premium=premium,**{**values,'container':'MP4','video_codec':'Auto','audio_codec':'Auto','time_cuts':group['time_cuts'],'cut_output':'joined'})
