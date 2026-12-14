@@ -43,11 +43,12 @@ def sample_image():
 class BeforeAfter(ctk.CTkFrame):
     """Original on the left of a draggable bar, result on the right."""
 
-    def __init__(self,master,text=''):
+    def __init__(self,master,text='',box=PREVIEW_BOX,tall=PREVIEW_TALL):
         super().__init__(master,fg_color='transparent')
         import customtkinter
         self.scale=customtkinter.ScalingTracker.get_widget_scaling(self)
-        w,h=(round(v*self.scale) for v in PREVIEW_BOX)
+        self.box,self.tall=box,tall
+        w,h=(round(v*self.scale) for v in box)
         self.canvas=tk.Canvas(self,width=w,height=h,highlightthickness=1,bd=0,takefocus=1,cursor='sb_h_double_arrow')
         self.canvas.pack(anchor='center')
         self.before=self.after_image=None;self.photo=None;self.split=0.5;self.text=text
@@ -58,7 +59,7 @@ class BeforeAfter(ctk.CTkFrame):
 
     def set_images(self,before,after):
         self.before,self.after_image=before,after;self.text=''
-        height=max(round(PREVIEW_BOX[1]*self.scale),before.height)
+        height=max(round(self.box[1]*self.scale),before.height)
         if int(self.canvas['height'])!=height:self.canvas.configure(height=height)
         self.draw()
 
@@ -118,9 +119,9 @@ class PixelArtSection(ctk.CTkFrame):
         self.settings=None;self._pending=None;self._generation=0
         self._cache_key=None;self._cache=None;self._lock=threading.Lock()
         if mode=='effect':
-            ctk.CTkLabel(self,text='Efekt').pack(anchor='w',padx=8)
-            self.effect=ctk.CTkOptionMenu(self,values=['Yok','Pixel art'],command=lambda v:self.toggled())
-            self.effect.set('Yok');self.effect.pack(fill='x',padx=8,pady=(0,4))
+            # One click turns the effect on; no separate 'Effect: None' menu.
+            self.effect=ctk.CTkCheckBox(self,text='Pixel art',command=self.toggled)
+            self.effect.pack(anchor='w',padx=8,pady=(6,4))
         else:
             self.effect=ctk.CTkCheckBox(self,text='Pixel art kopyası da kaydet (PNG)',command=self.toggled)
             self.effect.pack(anchor='w',padx=8,pady=(6,4))
@@ -132,39 +133,50 @@ class PixelArtSection(ctk.CTkFrame):
         low,high=pixel_art.LEVEL_RANGE
         row=ctk.CTkFrame(frame,fg_color='transparent');row.pack(fill='x')
         ctk.CTkLabel(row,text='Pixel art düzeyi').pack(side='left')
-        self.block_value=ctk.CTkLabel(row,text=RawText('5 / 10'));self.block_value.pack(side='right')
+        self.block_value=ctk.CTkLabel(row,text=RawText('3 / 10'));self.block_value.pack(side='right')
         # 0 = colours only, 10 = largest pixels; relative to each image's size.
+        # Gentle default: from about 5 up, photos start to look like a censor mosaic.
         self.block=ctk.CTkSlider(frame,from_=low,to=high,number_of_steps=high-low,command=self.block_moved)
-        self.block.set(5);self.block.pack(fill='x',pady=(0,2))
+        self.block.set(3);self.block.pack(fill='x',pady=(0,2))
         ends=ctk.CTkFrame(frame,fg_color='transparent');ends.pack(fill='x',pady=(0,4))
         ctk.CTkLabel(ends,text='Yalnız renk',font=ctk.CTkFont(size=11)).pack(side='left')
         ctk.CTkLabel(ends,text='İri pikseller',font=ctk.CTkFont(size=11)).pack(side='right')
         ctk.CTkLabel(frame,text='Renk sayısı').pack(anchor='w')
         choices=[str(n) for n in pixel_art.COLOR_CHOICES]
         self.colors=ctk.CTkOptionMenu(frame,values=choices,command=lambda _v:self.changed())
-        self.colors.set('16' if '16' in choices else choices[0]);self.colors.pack(fill='x',pady=(0,4))
+        self.colors.set('32' if '32' in choices else choices[0]);self.colors.pack(fill='x',pady=(0,4))
         ctk.CTkLabel(frame,text='Palet').pack(anchor='w')
         self.palette=ctk.CTkOptionMenu(frame,values=[pixel_art.PALETTE_LABELS[k] for k in self.palette_keys],command=lambda _v:self.palette_changed())
         self.palette.set(pixel_art.PALETTE_LABELS[self.palette_keys[0]]);self.palette.pack(fill='x',pady=(0,4))
         self.dither=ctk.CTkCheckBox(frame,text='Titreme (dither)',command=self.changed);self.dither.pack(anchor='w',pady=3)
         self.native=ctk.CTkCheckBox(frame,text='Küçük çıktı (blok başına 1 piksel)',command=self.changed);self.native.pack(anchor='w',pady=3)
         self.jpeg_hint=ctk.CTkLabel(frame,text='Pixel art için PNG önerilir; JPEG pikselleri bulanıklaştırır.',justify='left',wraplength=TEXT_WIDTH,anchor='w')
-        ctk.CTkLabel(frame,text='Önizleme').pack(anchor='w',pady=(6,2))
-        self.preview=BeforeAfter(frame,'Önizleme için bir görsel seçin.');self.preview.pack(fill='x',pady=(0,4))
+        self.preview_frame=self.make_preview(frame)
         self.note=ctk.CTkLabel(frame,text=self.note_text,justify='left',wraplength=TEXT_WIDTH,anchor='w')
         if self.note_text:self.note.pack(fill='x',pady=(0,6))
         workspace=getattr(self.app,'design_workspace',None)
         if workspace is not None:
             workspace.colors.apply(force=True);workspace.typography.apply()
 
+    def make_preview(self,frame):
+        """Default: preview right under the settings. Returns the frame holding it."""
+        ctk.CTkLabel(frame,text='Önizleme').pack(anchor='w',pady=(6,2))
+        self.preview=BeforeAfter(frame,'Önizleme için bir görsel seçin.');self.preview.pack(fill='x',pady=(0,4))
+        return None
+
+    def show_preview(self,show):
+        """Only for previews placed outside the settings frame."""
+
     def toggled(self):
         if self.active_choice():
             if self.settings is None:self.build_settings()
-            self.settings.pack(fill='x',padx=8,pady=(0,6));self.changed()
-        elif self.settings is not None:self.settings.pack_forget()
+            self.settings.pack(fill='x',padx=8,pady=(0,6));self.show_preview(True);self.changed()
+        elif self.settings is not None:self.settings.pack_forget();self.show_preview(False)
+        from modern_repaint import schedule
+        schedule(self.app)
 
     def active_choice(self):
-        return self.effect.get()=='Pixel art' if self.mode=='effect' else bool(self.effect.get())
+        return bool(self.effect.get())
 
     def active(self):
         return self.settings is not None and self.active_choice()
@@ -216,8 +228,8 @@ class PixelArtSection(ctk.CTkFrame):
                 if getattr(image,'is_animated',False):image.seek(0)
                 im=ImageOps.exif_transpose(image).copy()
         else:im=source
-        box=tuple(round(v*self.preview.scale) for v in PREVIEW_BOX)
-        tall=round(PREVIEW_TALL*self.preview.scale)
+        box=tuple(round(v*self.preview.scale) for v in self.preview.box)
+        tall=round(self.preview.tall*self.preview.scale)
         # Landscape fits the short box; portrait uses up to PREVIEW_TALL so it stays readable.
         fit=min(box[0]/im.width,(box[1] if im.width>=im.height else tall)/im.height)
         size=(max(1,round(im.width*fit)),max(1,round(im.height*fit)))
@@ -258,16 +270,38 @@ class ConvertPixelArt(PixelArtSection):
         super().__init__(app.panel_convert,app,lambda:getattr(app,'secili_donusturulecek_dosya','') or None,'effect')
         self._last=None;self.after(400,self.tick)
 
+    def make_preview(self,frame):
+        # The left column under the source is empty: a larger preview lives there.
+        holder=ctk.CTkFrame(self.app.panel_convert,fg_color='transparent')
+        # Same heading style as 'Kaynak' above it.
+        ctk.CTkLabel(holder,text='Önizleme',anchor='w',font=ctk.CTkFont(size=18,weight='bold')).pack(fill='x',pady=(0,12))
+        self.preview=BeforeAfter(holder,'Önizleme için bir görsel seçin.',box=(480,280),tall=360)
+        self.preview.pack(anchor='w')
+        return holder
+
+    def show_preview(self,show):
+        holder=getattr(self,'preview_frame',None)
+        host=getattr(getattr(self.app,'design_workspace',None),'source',None)
+        if holder is None:return
+        if show and host is not None:
+            # The workspace re-packs the source widgets on layout changes; stay below them.
+            slaves=host.pack_slaves()
+            if not holder.winfo_manager() or (slaves and slaves[-1] is not holder):
+                holder.pack_forget();holder.pack(in_=host,fill='x',pady=(16,0));holder.lift()
+        elif holder.winfo_manager():holder.pack_forget()
+
     def tick(self):
         if not self.winfo_exists():return
         app=self.app;visible=app.combo_c_kategori.get()==IMAGE_CATEGORY
         if visible and not self.winfo_manager():
             anchor=getattr(app,'conversion_resize',None)
-            if anchor is not None and anchor.winfo_manager():self.pack(before=anchor,fill='x',padx=20,pady=8)
-            else:self.pack(before=app.native_size_summary,fill='x',padx=20,pady=8)
+            # padx 16 + the children's 8 lines up with the image options above.
+            if anchor is not None and anchor.winfo_manager():self.pack(before=anchor,fill='x',padx=16,pady=6)
+            else:self.pack(before=app.native_size_summary,fill='x',padx=16,pady=6)
             # The workspace packs these into a later-created column: raise above it.
             self.lift()
         elif not visible and self.winfo_manager():self.pack_forget()
+        self.show_preview(visible and self.active())
         if self.active():
             self.show_jpeg_hint(app.combo_c_hedef_fmt.get()=='JPG / JPEG')
             path=self.source()

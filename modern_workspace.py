@@ -274,6 +274,8 @@ def install(app):
     install_resize(app)
     from modern_pixel_art import install as install_pixel_art
     install_pixel_art(app)
+    from modern_batch_convert import install as install_batch_convert
+    install_batch_convert(app)
     from native_conversion_queue import install as install_conversion_queue
     install_conversion_queue(app)
     from modern_source_settings import install as install_source_settings

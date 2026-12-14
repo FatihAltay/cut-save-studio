@@ -537,8 +537,9 @@ class ModernDownloaderStudio(ctk.CTk):
         self.resizable(True, True)
         self.configure(fg_color=brand.BACKGROUND)
 
-        from window_brand_icon import apply_window_icon
+        from window_brand_icon import apply_window_icon, install_toplevel_icon
         apply_window_icon(self)
+        install_toplevel_icon()
 
         varsayilan_desktop = os.path.join(os.path.expanduser("~"), "Desktop")
         kayitli_ayarlar = self.ayarlari_oku()
@@ -2236,6 +2237,16 @@ class ModernDownloaderStudio(ctk.CTk):
 
     def conversion_sources(self, paths):
         if self.btn_donustur_baslat.cget('state') == 'disabled':return
+        # Several files or a folder go to the batch queue instead of one-file conversion.
+        if hasattr(self, 'open_batch_convert') and (len(paths) > 1 or (len(paths) == 1 and os.path.isdir(paths[0]))):
+            from batch_convert import SUPPORTED_SUFFIXES
+            expanded = []
+            for path in paths:
+                if os.path.isdir(path):
+                    for folder, _dirs, files in os.walk(path):
+                        expanded += [os.path.join(folder, f) for f in sorted(files) if os.path.splitext(f)[1].lower() in SUPPORTED_SUFFIXES]
+                else:expanded.append(path)
+            self.open_batch_convert(expanded);return
         from native_drop import single_path
         try:yol=single_path(paths)
         except (ValueError,OSError) as exc:
@@ -2546,19 +2557,20 @@ class ModernDownloaderStudio(ctk.CTk):
                         cmd = [ffmpeg_bin, '-y', '-i', kaynak, '-c:v', 'prores_ks', '-profile:v', '3', '-c:a', 'pcm_s16le', cikis]
                     elif "DNxHR" in fmt:
                         cikis = os.path.join(dizin, f"{ad_temiz}_{islem_id}_dnxhr.mov")
-                        cmd = [ffmpeg_bin, '-y', '-i', kaynak, '-c:v', 'dnxhd', '-profile:v', 'dnxhr_hq', '-pix_fmt', 'yuv422p', '-c:a', 'pcm_s16le', cikis]
+                        # DNxHR is written as BT.709; convert untagged/BT.601 sources instead of only relabelling them.
+                        cmd = [ffmpeg_bin, '-y', '-i', kaynak, '-c:v', 'dnxhd', '-profile:v', 'dnxhr_hq', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv422p', '-colorspace', 'bt709', '-c:a', 'pcm_s16le', cikis]
                     elif "MOV" in fmt:
                         cikis = os.path.join(dizin, f"{ad_temiz}_{islem_id}_converted.mov")
                         if sikistir:
-                            cmd = [ffmpeg_bin, '-y', '-i', kaynak, '-c:v', 'libx264'] + bitrate_arg + ['-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-f', 'mov', cikis]
+                            cmd = [ffmpeg_bin, '-y', '-i', kaynak, '-c:v', 'libx264', '-pix_fmt', 'yuv420p'] + bitrate_arg + ['-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-f', 'mov', cikis]
                         else:
-                            cmd = [ffmpeg_bin, '-y', '-i', kaynak, '-c:v', 'libx264', '-crf', '18', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-f', 'mov', cikis]
+                            cmd = [ffmpeg_bin, '-y', '-i', kaynak, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-f', 'mov', cikis]
                     elif "MP4" in fmt:
                         cikis = os.path.join(dizin, f"{ad_temiz}_{islem_id}_converted.mp4")
                         if sikistir:
-                            cmd = [ffmpeg_bin, '-y', '-i', kaynak, '-c:v', 'libx264'] + bitrate_arg + ['-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', cikis]
+                            cmd = [ffmpeg_bin, '-y', '-i', kaynak, '-c:v', 'libx264', '-pix_fmt', 'yuv420p'] + bitrate_arg + ['-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', cikis]
                         else:
-                            cmd = [ffmpeg_bin, '-y', '-i', kaynak, '-c:v', 'libx264', '-crf', '18', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', cikis]
+                            cmd = [ffmpeg_bin, '-y', '-i', kaynak, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', cikis]
                     elif "MKV" in fmt:
                         cikis = os.path.join(dizin, f"{ad_temiz}_{islem_id}_converted.mkv")
                         if sikistir:
@@ -2588,6 +2600,10 @@ class ModernDownloaderStudio(ctk.CTk):
                     if not plain_geometry(source_video):
                         raise ValueError('Ölçekleme için önce döndürülmüş/anamorfik kaynağı normalleştirin.')
                     cmd,resize_expected=apply_video_resize(cmd,source_video['width'],source_video['height'],options['resize'])
+                elif kat == 'Video Dönüştür':
+                    # 641x361 and similar: 4:2:0 encoders refuse odd sizes, so round down by one pixel.
+                    odd_video=next((s for s in medya_ciktisini_dogrula(kaynak)['streams'] if s.get('codec_type')=='video'),{})
+                    cmd=conversion_formats.even_dimensions(cmd,odd_video.get('width'),odd_video.get('height'))
                 cancel_event = getattr(self, '_convert_cancel_event', None)
                 if cancel_event and cancel_event.is_set():
                     raise DonusturmeIptal()
@@ -2719,6 +2735,10 @@ class ModernDownloaderStudio(ctk.CTk):
             ui(self.gecmise_ekle,baslik=ad_temiz, yol='HATA_OLUSTU', eylem='İptal Edildi', detaylar='Kullanıcı iptal etti; varsa kısmi çıktı inceleme için korundu.')
             return {'state':'interrupted'}
         except Exception as e:
+            # This run's own temporary output (name carries islem_id) failed validation or encoding.
+            if cikis and islem_id in os.path.basename(cikis) and os.path.isfile(cikis):
+                try:os.remove(cikis)
+                except OSError:pass
             ui(self.c_prog_bar.set,0)
             ui(self.lbl_c_durum.configure,text="Hata Oluştu!", text_color=brand.DANGER_RED)
             ui(self.lbl_c_metrik.configure,text="Başarısız")

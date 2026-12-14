@@ -251,7 +251,8 @@ class Workspace:
         for child in app.frame_c_klasor.winfo_children():
             child.pack_forget();child.pack(fill='x',anchor='w',pady=(0,4))
         for child in app.frame_dosya_secim.winfo_children():
-            if isinstance(child,ctk.CTkButton):child.configure(text='Dosya seç')
+            # Only the chooser itself is renamed; the batch queue button keeps its label.
+            if isinstance(child,ctk.CTkButton) and child is not getattr(app,'batch_convert_button',None):child.configure(text='Dosya seç')
             elif child is not app.lbl_secilen_dosya_adi and isinstance(child,ctk.CTkLabel):child.pack_forget()
         # Ellipsis measures the available column, never its own previous text
         # request (which otherwise shrinks again at every periodic refresh).
@@ -366,7 +367,7 @@ class Workspace:
                 try:
                     from PIL import Image,ImageOps
                     with Image.open(path) as source:
-                        im=ImageOps.exif_transpose(source).convert('RGB');im.thumbnail((390,220))
+                        im=ImageOps.exif_transpose(source).convert('RGB');im.thumbnail((390,164))
                     self.photo=ctk.CTkImage(light_image=im,dark_image=im,size=im.size)
                     self.preview.configure(image=self.photo,text='')
                 except (OSError,ValueError):pass

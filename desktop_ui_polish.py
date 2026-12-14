@@ -748,8 +748,12 @@ class Polish:
         if available <= 1:
             return
         if ratio and self.app.secili_donusturulecek_dosya:
-            size = self.fit(ratio, int(available // 8 * 8), 380)
+            # Once a file is chosen a compact thumbnail is enough (was 380 px tall);
+            # the space below holds the pixel art preview.
+            size = self.fit(ratio, int(available // 8 * 8), 180)
             wanted = ('none', size[0], size[1])
+        elif self.app.secili_donusturulecek_dosya:
+            wanted = ('x', None, 180)  # chosen file, shape not known yet: still compact
         else:
             wanted = ('x', None, 280)  # empty drop target keeps its wide shape
         previous = getattr(self, '_source_shape', None)

@@ -12,6 +12,51 @@ CONTENT_WIDTH = 1040
 DROP_SOURCE = 'Dosyayı buraya sürükleyin'
 
 
+def arrow_picture(size, color, background):
+    """Download-to-bar arrow, anti-aliased on the given background (grey-scale, no tint)."""
+    from PIL import Image, ImageDraw
+    k = 4; s = size * k
+    im = Image.new('RGB', (s, s), background); d = ImageDraw.Draw(im)
+    w = 2 * k; mid = s // 2
+    d.line([(mid, 2 * k), (mid, s - 7 * k)], fill=color, width=w)
+    d.line([(mid - 6 * k, s - 13 * k), (mid, s - 7 * k), (mid + 6 * k, s - 13 * k)], fill=color, width=w, joint='curve')
+    d.line([(4 * k, s - 2 * k), (s - 4 * k, s - 2 * k)], fill=color, width=w)
+    return im.resize((size, size), Image.Resampling.LANCZOS)
+
+
+class DropArrow(tk.Canvas):
+    """Arrow drawn on the drop zone's own current colours; follows theme changes."""
+
+    def __init__(self, preview):
+        import customtkinter
+        self.size = round(22 * customtkinter.ScalingTracker.get_widget_scaling(preview))
+        super().__init__(preview, width=self.size, height=self.size, highlightthickness=0, bd=0)
+        self.preview = preview; self.key = None; self.photo = None
+        self.after(50, self.tick)
+
+    def colors(self):
+        p = self.preview
+        background = p._apply_appearance_mode(p.cget('fg_color'))
+        if background == 'transparent':
+            background = p._apply_appearance_mode(p.cget('bg_color'))
+        return p._apply_appearance_mode(p.cget('text_color')), background
+
+    def tick(self):
+        if not self.winfo_exists():
+            return
+        try:
+            key = self.colors()
+        except Exception:
+            key = None
+        if key and key != self.key and self.winfo_ismapped():
+            from PIL import ImageTk
+            self.key = key
+            self.configure(background=key[1])
+            self.photo = ImageTk.PhotoImage(arrow_picture(self.size, *key), master=self)
+            self.delete('all'); self.create_image(0, 0, image=self.photo, anchor='nw')
+        self.after(300, self.tick)
+
+
 def L(tr_text, en_text):
     from desktop_ui_copy import text
     return text(tr_text, en_text)
@@ -81,11 +126,17 @@ class Wave2:
         if not hasattr(preview, '_display_text'):
             return
         original = preview._display_text
+        # The '⤓' glyph is missing from the UI font: Windows drew it from a
+        # fallback font as a 1 px stroke that ClearType tinted blue or orange.
+        # A drawn icon stays white (dark theme) or black (light theme).
+        arrow = DropArrow(preview)
 
         def display(value):
             text = original(value)
             if value == DROP_SOURCE or text == tr(DROP_SOURCE):
-                return '⤓\n\n' + str(text) + '\n' + L('veya aşağıdan Dosya seç', 'or choose a file below')
+                arrow.place(relx=.5, rely=.5, y=-30, anchor='center')
+                return '\n\n' + str(text) + '\n' + L('veya aşağıdan Dosya seç', 'or choose a file below')
+            arrow.place_forget()
             return text
         preview._display_text = display
         preview.refresh_language()

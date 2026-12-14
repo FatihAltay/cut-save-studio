@@ -14,6 +14,10 @@ def create_app(studio=None):
         install(app)
         from modern_brand_header import WorkspaceBrand
         app.workspace_brand = WorkspaceBrand(app)
+        from modern_repaint import install as install_repaint
+        install_repaint(app)
+        from modern_split_scroll import install as install_split_scroll
+        install_split_scroll(app)
     except Exception:
         app.destroy()
         raise

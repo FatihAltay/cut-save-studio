@@ -2,6 +2,19 @@
 import os
 from runtime_paths import asset
 
+def install_toplevel_icon():
+    """Every CustomTkinter child window gets the brand icon, not CTk's blue default
+    (CTkToplevel sets its own icon 200 ms after creation unless one was set)."""
+    import customtkinter
+    toplevel=customtkinter.CTkToplevel
+    if getattr(toplevel,'_scs_brand_icon',False):return
+    original=toplevel.__init__
+    def init(self,*args,**kwargs):
+        original(self,*args,**kwargs)
+        try:apply_window_icon(self)
+        except Exception:pass
+    toplevel.__init__=init;toplevel._scs_brand_icon=True
+
 def apply_window_icon(window):
     path=asset('app_icon.ico')
     if not path.is_file():return False

@@ -37,7 +37,8 @@ VIDEO_TARGETS = {
                       ['-c:a', 'aac', '-b:a', '192k']),
     'MPEG-2 (DVD .mpg)': ('mpg', 'mpeg', ('mpeg2video', 'mp2'),
                           ['-c:v', 'mpeg2video', '-q:v', '2', '-pix_fmt', 'yuv420p'],
-                          ['-c:a', 'mp2', '-b:a', '224k']),
+                          # MP2 cannot encode 8/11 kHz phone audio; DVD audio is 48 kHz anyway.
+                          ['-c:a', 'mp2', '-b:a', '224k', '-ar', '48000']),
     'WMV (Windows Media)': ('wmv', 'asf', ('wmv2', 'wmav2'),
                             ['-c:v', 'wmv2', '-q:v', '2'],
                             ['-c:a', 'wmav2', '-b:a', '192k']),
@@ -105,6 +106,48 @@ def _ffmpeg_support():
     return encoders, muxers
 
 
+@lru_cache(maxsize=1)
+def _theora_works():
+    """Some FFmpeg builds ship a libtheora whose output no decoder accepts
+    ("error in unpack_block_qpis"); offer OGV only when a tiny encode decodes."""
+    import subprocess
+    import tempfile
+    from runtime_paths import media_engine
+    flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
+    ff = media_engine('ffmpeg')
+    with tempfile.TemporaryDirectory(prefix='scs-theora-') as folder:
+        probe = os.path.join(folder, 'probe.ogv')
+        try:
+            made = subprocess.run([ff, '-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=s=128x72:r=10:d=1',
+                                   '-c:v', 'libtheora', '-q:v', '7', '-f', 'ogg', probe],
+                                  capture_output=True, timeout=20, creationflags=flags)
+            if made.returncode:
+                return False
+            return subprocess.run([ff, '-v', 'error', '-xerror', '-i', probe, '-f', 'null', '-'],
+                                  capture_output=True, timeout=20, creationflags=flags).returncode == 0
+        except (OSError, subprocess.SubprocessError):
+            return False
+
+
+def even_dimensions(cmd, width, height):
+    """Most delivery encoders (x264/x265 4:2:0, WMV) reject odd sizes; trim to even by scaling one pixel.
+
+    Returns the command unchanged when the size is already even, the video is copied,
+    or the target builds its own filter graph (animated outputs scale to even already)."""
+    if not width or not height or (int(width) % 2 == 0 and int(height) % 2 == 0):
+        return list(cmd)
+    if '-filter_complex' in cmd or any(cmd[i] in ('-c:v', '-vcodec') and cmd[i + 1] == 'copy' for i in range(len(cmd) - 1)):
+        return list(cmd)
+    even = 'scale=trunc(iw/2)*2:trunc(ih/2)*2'
+    result = list(cmd)
+    if '-vf' in result:
+        i = result.index('-vf') + 1
+        result[i] = result[i] + ',' + even
+    else:
+        result[-1:-1] = ['-vf', even]
+    return result
+
+
 def available(category):
     """Extra target names usable with this FFmpeg/Pillow, in table order."""
     try:
@@ -112,7 +155,8 @@ def available(category):
     except Exception:
         return []
     if category == VIDEO:
-        names = [n for n, (_, mux, enc, _, _) in VIDEO_TARGETS.items() if mux in muxers and all(e in encoders for e in enc)]
+        names = [n for n, (_, mux, enc, _, _) in VIDEO_TARGETS.items() if mux in muxers and all(e in encoders for e in enc)
+                 and ('libtheora' not in enc or _theora_works())]
         names += [n for n, (_, mux, enc) in ANIMATED_TARGETS.items() if mux in muxers and enc in encoders]
         return names
     if category in (AUDIO, EXTRACT):

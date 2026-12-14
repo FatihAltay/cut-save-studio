@@ -39,11 +39,14 @@ try:
         done = threading.Event()
         def run():
             try:app.donustur_worker(str(source), category, fmt, False, '', str(target), options)
-            finally:done.set()
+            finally:
+                done.set()
+                app.after(0, app.quit)
+        # Like the real app: the worker posts UI updates with after(), so Tk's main loop must be running.
         threading.Thread(target=run, daemon=True).start()
-        end = time.monotonic() + 120
-        while not done.is_set() and time.monotonic() < end:
-            app.update(); time.sleep(.02)
+        watchdog = app.after(120000, app.quit)
+        app.mainloop()
+        app.after_cancel(watchdog)
         for _ in range(20):app.update(); time.sleep(.02)
         files = [p for p in target.iterdir() if p.is_file() and p.suffix.lower() == ext]
         status = str(app.lbl_c_durum.cget('text'))
