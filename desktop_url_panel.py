@@ -87,6 +87,8 @@ TEXT.update({
 'disk':('Geçici hazırlık için en az 2 GB boş alan gerekli.','At least 2 GB of free temporary space is required.','يلزم توفر 2 غيغابايت على الأقل من المساحة المؤقتة.'),
 'prepared':('Önizleme hazır','Preview ready','المعاينة جاهزة'),
 'folder':('Çıktı klasörünü seç','Choose output folder','اختيار مجلد الإخراج')})
+import site_support
+for _key in site_support.KEYS:TEXT[_key]=tuple(site_support.rows(_code)[_key] for _code in ('tr','en','ar'))
 
 def time_label(value):
     ms=round(value*1000);s,ms=divmod(ms,1000);m,s=divmod(s,60);h,m=divmod(m,60)
@@ -529,7 +531,15 @@ class URLPanel(PreviewNavigation,ctk.CTkFrame):
             self.reset_controls();self.refresh_lists();self.timeline.set_duration(0);self.clock.configure(text='—');self.in_var.set('');self.out_var.set('')
             if hasattr(self,'extras'):self.extras.refresh(None)
             if hasattr(self,'photo_box'):self.photo_box.hide()
+            self.site_update=None
             self.status.configure(text=text('inspect') if value else text('ready'));self.result_label.configure(text='')
+        update=getattr(self,'site_update',None)
+        if update and update.done.is_set():
+            # Unrecognised link: retry once with the refreshed site list, else explain.
+            self.site_update=None
+            if update.value==value:
+                if update.result=='updated':self.pending=value;self.changed_at=0;self.status.configure(text=text('inspect'))
+                else:self.status.configure(text=text('unsupported'));self.offer_photos(value)
         if self.pending is not None and time.monotonic()-self.changed_at>.65:
             self.pending=None
             if value:
@@ -587,9 +597,12 @@ class URLPanel(PreviewNavigation,ctk.CTkFrame):
                         if self.cut_mode and preview and Path(preview).is_file():self.open_player(preview)
                         self.status.configure(text=RawText(str(text('saved'))+': '+', '.join(Path(x['path']).name for x in self.session.result)))
                 else:
-                    err=self.session.error or '';key='cancelled' if self.session.state=='cancelled' else 'disk' if err=='insufficient_disk_space' else 'runtime' if err=='youtube_js_runtime_unavailable' else 'blocked' if 'blocked' in err or 'denied' in err else 'error'
+                    key=site_support.message_key(self.session.error,self.session.state)
+                    tried=self.__dict__.setdefault('site_update_tried',set())
+                    if op=='inspect' and key=='unsupported' and value not in tried:
+                        tried.add(value);self.site_update=site_support.Refresh(value);key='site_update'
                     self.status.configure(text=text(key))
-                    if op=='inspect' and key=='error':self.offer_photos(value)
+                    if op=='inspect' and key in ('error','unsupported','no_media'):self.offer_photos(value)
                 if op=='export':self.result_label.configure(text=self.status.cget('text'))
                 if op in ('export','recover'):self.refresh_recover()
                 if self.metadata:self.change('fps')

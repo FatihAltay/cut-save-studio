@@ -675,5 +675,6 @@
   "3D baskı ayarları geçersiz.": "Die 3D-Druckeinstellungen sind ungültig.",
   "Parçalar 3D baskı için çok küçük ({0} mm); daha az parça ya da daha büyük boyut seçin.": "Die Teile sind für den 3D-Druck zu klein ({0} mm); wählen Sie weniger Teile oder eine größere Größe.",
   "Gölge": "Schatten",
-  "Kabartma": "Relief"
+  "Kabartma": "Relief",
+  "language.ja": "Japanisch"
 }

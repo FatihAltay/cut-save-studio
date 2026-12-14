@@ -151,7 +151,7 @@ class Translations(unittest.TestCase):
         from development.locale_additions_puzzle import T
         catalogs = {p.stem: json.loads(p.read_text(encoding='utf-8')) for p in
                     [*(R / 'locales').glob('*.json'), *(R / 'locales' / 'turkic').glob('*.json')] if p.stem not in ('manifest', 'tr')}
-        self.assertEqual(len(catalogs), 30)
+        self.assertEqual(len(catalogs), 31)  # 10 main + ja + 20 Turkic
         for code, catalog in catalogs.items():
             missing = [s for s in T if not catalog.get(s)]
             self.assertFalse(missing, (code, missing))

@@ -722,5 +722,6 @@
   "3D baskı ayarları geçersiz.": "3D print settings are invalid.",
   "Parçalar 3D baskı için çok küçük ({0} mm); daha az parça ya da daha büyük boyut seçin.": "Pieces are too small for 3D printing ({0} mm); choose fewer pieces or a larger size.",
   "Gölge": "Shadow",
-  "Kabartma": "Embossed"
+  "Kabartma": "Embossed",
+  "language.ja": "Japanese"
 }

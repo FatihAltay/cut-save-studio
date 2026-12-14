@@ -675,5 +675,6 @@
   "3D baskı ayarları geçersiz.": "As definições de impressão 3D são inválidas.",
   "Parçalar 3D baskı için çok küçük ({0} mm); daha az parça ya da daha büyük boyut seçin.": "As peças são pequenas demais para impressão 3D ({0} mm); escolha menos peças ou um tamanho maior.",
   "Gölge": "Sombra",
-  "Kabartma": "Relevo"
+  "Kabartma": "Relevo",
+  "language.ja": "Japonês"
 }

@@ -3,7 +3,7 @@ import ui_theme as brand
 import localized_widgets as ctk
 from localization import LANGUAGES, tr, RawText, catalogs
 from turkic_locales import LANGUAGES as TURKIC, status as translation_status
-NAMES={'tr':'Türkçe · Turkish','en':'English · İngilizce','de':'Deutsch · German','es':'Español · Spanish','pt':'Português · Portuguese','nl':'Nederlands · Dutch','fr':'Français · French','it':'Italiano · Italian','ru':'Русский · Russian','ar':'العربية · Arabic','uk':'Українська · Ukrainian'}
+NAMES={'tr':'Türkçe · Turkish','en':'English · İngilizce','de':'Deutsch · German','es':'Español · Spanish','pt':'Português · Portuguese','nl':'Nederlands · Dutch','fr':'Français · French','it':'Italiano · Italian','ru':'Русский · Russian','ar':'العربية · Arabic','uk':'Українська · Ukrainian','ja':'日本語 · Japanese'}
 
 
 class LanguagePicker(ctk.CTkButton):

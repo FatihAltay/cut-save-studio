@@ -120,7 +120,7 @@ class Pixelate(unittest.TestCase):
         catalogs = {p.stem: json.loads(p.read_text(encoding='utf-8')) for p in
                     [*(R / 'locales').glob('*.json'), *(R / 'locales' / 'turkic').glob('*.json')]
                     if p.stem not in ('manifest', 'tr')}
-        self.assertEqual(len(catalogs), 30)
+        self.assertEqual(len(catalogs), 31)  # 10 main + ja + 20 Turkic
         sources = ['Piksel boyutu {0}–{1} arasında olmalı.', 'Renk sayısı şunlardan biri olmalı: {0}.',
                    'Bilinmeyen palet: {0}.', 'Pixel art ayarları geçersiz.',
                    'Görsel pixel art için çok büyük ({0} MP); en fazla {1} MP.',

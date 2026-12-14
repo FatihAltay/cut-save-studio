@@ -722,5 +722,6 @@
  "3D baskı ayarları geçersiz.": "3D çap parametrləri yanlışdır.",
  "Parçalar 3D baskı için çok küçük ({0} mm); daha az parça ya da daha büyük boyut seçin.": "Hissələr 3D çap üçün çox kiçikdir ({0} mm); daha az hissə və ya daha böyük ölçü seçin.",
  "Gölge": "Kölgə",
- "Kabartma": "Qabartma"
+ "Kabartma": "Qabartma",
+ "language.ja": "Yapon dili"
 }

@@ -2130,7 +2130,11 @@ class ModernDownloaderStudio(ctk.CTk):
                 card.tamamlandi("İptal Edildi", basarili=False)
             else:
                 card.tamamlandi("Hata Oluştu", basarili=False)
-                messagebox.showerror("İndirme Hatası", Message('Hata detayı:\n{0}', e))
+                import site_support
+                from web.download_errors import category as download_category
+                key = site_support.message_key(download_category(e, p.get('link')))
+                friendly = (site_support.rows(localization.language) or site_support.rows('en')).get(key)
+                messagebox.showerror("İndirme Hatası", RawText(friendly) if friendly else Message('Hata detayı:\n{0}', e))
 
             self.gecmise_ekle(
                 baslik=f"{dosya_adi_temizle(ham_baslik_kayit)}",

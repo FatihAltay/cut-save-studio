@@ -1,5 +1,5 @@
 """Public allowlisted categories; never expose extractor text or URLs."""
-CATEGORIES={'channel_or_playlist_required','playlist_selection_required','source_access_blocked','download_duration_limit','output_limit_exceeded','youtube_js_runtime_unavailable','youtube_public_access_blocked','unsupported_url','extractor_failed','no_downloadable_formats','network_timeout'}
+CATEGORIES={'channel_or_playlist_required','playlist_selection_required','source_access_blocked','download_duration_limit','output_limit_exceeded','youtube_js_runtime_unavailable','youtube_public_access_blocked','unsupported_url','extractor_failed','no_downloadable_formats','network_timeout','drm_protected'}
 CAUSES={'http_401','http_403','http_429','http_500','http_502','http_503','http_504',
         'bot_challenge','authentication_required','video_unavailable','network_timeout',
         'runtime_unavailable','unknown'}
@@ -30,9 +30,10 @@ def category(error,source_url=None):
     if any(x in text for x in ('output_limit_exceeded','file_too_large_video','network_response_budget','max-filesize','max_filesize')):return 'output_limit_exceeded'
     if 'download_duration_limit' in text:return 'download_duration_limit'
     if 'youtube_js_runtime_unavailable' in text:return 'youtube_js_runtime_unavailable'
+    if 'drm' in text and 'protect' in text:return 'drm_protected'
     if any(x in text for x in ('sign in to confirm',"confirm you're not a bot","confirm you’re not a bot")) or (('youtube' in text or youtube_source(source_url)) and any(x in text for x in ('login required','private video','age-restricted','not available in your country','http error 403','http error 429'))):return 'youtube_public_access_blocked'
     if any(x in text for x in ('http error 403','http error 429','anti-bot challenge','login required')):return 'source_access_blocked'
-    if any(x in text for x in ('timed out','timeout')):return 'network_timeout'
+    if any(x in text for x in ('timed out','timeout','getaddrinfo failed','failed to resolve','name or service not known','connection refused','network is unreachable')):return 'network_timeout'
     if any(x in text for x in ('unsupported url','url_not_public_http','url_private_address','url_port_not_allowed','network_peer_denied')):return 'unsupported_url'
     if any(x in text for x in ('no_downloadable_formats','no video formats','requested format is not available','only images are available')):return 'no_downloadable_formats'
     return 'extractor_failed'

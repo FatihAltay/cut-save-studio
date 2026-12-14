@@ -3,7 +3,7 @@
 **Ücretsiz, açık kaynak, reklamsız masaüstü video indirme, kesme ve dönüştürme uygulaması.**
 *Free, open-source, ad-free desktop app to download, cut and convert videos.* ([English below](#english))
 
-**[⬇ İndir / Download (Windows)](../../releases/tag/v0.3.0-beta.3)** · Hesap yok · Reklam yok · Telemetri yok · 31 dil
+**[⬇ İndir / Download (Windows)](../../releases/tag/v0.3.0-beta.3)** · Hesap yok · Reklam yok · Telemetri yok · 32 dil
 
 ![Kesit modu: önizleme, hızlı göz atma şeridi ve kesit aralığı](docs/screenshots/cuts.png)
 
@@ -49,10 +49,13 @@ abonelik veya sunucu yoktur.
   hariç tut, başka formata ya da ek formata gönder, türlere veya formatlara göre
   ayrı klasörlere kaydet. İşler biri bitince diğeri başlayarak sırayla yapılır.
 - **Kendini güncelleyen indirme bileşeni:** yt-dlp resmî sürümleri doğrulanarak
-  otomatik güncellenir; tek tıkla uygulamayla gelen sürüme dönülür.
-- **31 dil:** Türkçe, İngilizce, Almanca, İspanyolca, Portekizce, Felemenkçe,
-  Fransızca, İtalyanca, Rusça, Arapça, Ukraynaca ve Azerbaycan, Kazak, Özbek,
-  Kırgız, Türkmen, Tatar, Uygur gibi 20 Türk dili.
+  otomatik güncellenir; tek tıkla uygulamayla gelen sürüme dönülür. Tanınmayan
+  bir site linkinde önce site listesi güncellenip yeniden denenir; yine
+  desteklenmiyorsa bunu açıkça söyler.
+- **32 dil:** Türkçe, İngilizce, Almanca, İspanyolca, Portekizce, Felemenkçe,
+  Fransızca, İtalyanca, Rusça, Arapça, Ukraynaca, Japonca (yalnız Modern
+  arayüzde) ve Azerbaycan, Kazak, Özbek, Kırgız, Türkmen, Tatar, Uygur gibi 20
+  Türk dili.
 
 | İndirme | Dönüştürme |
 | --- | --- |
@@ -119,7 +122,7 @@ Ekran görüntülerindeki örnek video: *Big Buck Bunny*, © Blender Foundation,
 ## English
 
 **[⬇ Download for Windows](../../releases/tag/v0.3.0-beta.3)** (installer or portable zip,
-Windows 10 / 11, 64-bit) · No account · No ads · No telemetry · 31 languages
+Windows 10 / 11, 64-bit) · No account · No ads · No telemetry · 32 languages
 
 Cut Save Studio downloads videos from a link, keeps only the parts you choose
 with frame accuracy, joins or splits them and converts them to the format you
@@ -136,8 +139,10 @@ posts (Instagram, X, Reddit, direct images), an optional pixel art copy with a
 0-10 level and a before/after preview, puzzle output (jigsaw cut lines, 12-500
 pieces, optional 3D-printer STL), a rule-based batch conversion queue
 (all photos to GIF except these, some also to JPEG, separate output folders), a
-self-updating, checksum verified yt-dlp component, and an interface in 31
-languages, including 20 Turkic languages.
+self-updating, checksum verified yt-dlp component (an unrecognised link first
+refreshes the site list and retries, then says clearly if the site is not
+supported), and an interface in 32 languages, including Japanese (Modern
+interface) and 20 Turkic languages.
 
 The installer is not code-signed yet, so Windows may show a SmartScreen
 warning: *More info → Run anyway*.

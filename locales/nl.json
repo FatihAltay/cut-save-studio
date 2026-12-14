@@ -675,5 +675,6 @@
   "3D baskı ayarları geçersiz.": "De 3D-printinstellingen zijn ongeldig.",
   "Parçalar 3D baskı için çok küçük ({0} mm); daha az parça ya da daha büyük boyut seçin.": "De stukjes zijn te klein voor 3D-printen ({0} mm); kies minder stukjes of een groter formaat.",
   "Gölge": "Schaduw",
-  "Kabartma": "Reliëf"
+  "Kabartma": "Reliëf",
+  "language.ja": "Japans"
 }

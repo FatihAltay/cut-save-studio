@@ -16,9 +16,20 @@ for code in LANGUAGES:
         catalogs[code] = {}
 
 
+MODERN_ONLY = {'ja': 'JA'}
+
+
 def enable_modern_languages():
     """Opt-in at modern construction; importing shared engines leaves Classic alone."""
     from turkic_locales import LANGUAGES as additions, catalog
+    # Modern-only full catalogs outside the Turkic registry (AI drafts, native review needed).
+    for code, label in MODERN_ONLY.items():
+        LANGUAGES[code] = label
+        try:
+            catalogs[code] = json.loads((asset('locales') / (code + '.json')).read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            catalogs[code] = {}
+        fallbacks[code] = 'en'
     for code, (label, native, english, script) in additions.items():
         LANGUAGES[code] = label
         catalogs[code] = catalog(code)

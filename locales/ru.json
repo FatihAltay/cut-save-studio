@@ -675,5 +675,6 @@
   "3D baskı ayarları geçersiz.": "Настройки 3D-печати недопустимы.",
   "Parçalar 3D baskı için çok küçük ({0} mm); daha az parça ya da daha büyük boyut seçin.": "Детали слишком малы для 3D-печати ({0} мм); выберите меньше деталей или больший размер.",
   "Gölge": "Тень",
-  "Kabartma": "Рельеф"
+  "Kabartma": "Рельеф",
+  "language.ja": "Японский"
 }
