@@ -1,8 +1,8 @@
 """Single desktop release version. 0.3.0: free, open-source desktop edition (web service removed)."""
-VERSION = '0.3.0-beta.6'
+VERSION = '0.3.0-beta.7'
 CHANNEL = 'beta'
-NUMERIC_VERSION = (0, 3, 0, 6)
-MAC_BUILD = '0.3.6'
+NUMERIC_VERSION = (0, 3, 0, 7)
+MAC_BUILD = '0.3.7'
 APP_ID = 'com.cutsavestudio.desktop'
 # Public open-source repository (decided 13.12.2026). Its Releases page is what
 # the app checks for new versions; its Issues page receives bug reports

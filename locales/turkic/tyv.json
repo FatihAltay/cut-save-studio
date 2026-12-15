@@ -750,5 +750,22 @@
  "Kaydedilemedi: {0}": "Шыгжап шыдавады: {0}",
  "Kaydedildi: {0}": "Шыгжаттынган: {0}",
  "Ölçü {0}–{1} piksel arasında olmalı.": "Хемчээл {0}–{1} пиксель аразында турар ужурлуг.",
- "Renk sayısı {0}–{1} arasında olmalı.": "Өң саны {0}–{1} аразында турар ужурлуг."
+ "Renk sayısı {0}–{1} arasında olmalı.": "Өң саны {0}–{1} аразында турар ужурлуг.",
+ "Bu fotoğraflar zaten kuyrukta.": "Бо фотолар дараалалда бар.",
+ "Fotoğraf ekle": "Фото немээр",
+ "Fotoğrafları buraya sürükleyin": "Фотоларны маңаа сөөртүңер",
+ "veya aşağıdan Fotoğraf ekle": "азы адаандан Фото немээр",
+ "Kuyruğu temizle": "Дараалалды арыгла",
+ "Tümünü kaydet": "Шуптузун кадагала",
+ "Tümünü kaydet ({0})": "Шуптузун кадагала ({0})",
+ "Kaydediliyor {0}/{1}": "Кадагалап тур {0}/{1}",
+ "Kaydedildi: {0} fotoğraf → {1}": "Кадагалаттынды: {0} фото → {1}",
+ "{0} fotoğraf eklendi.": "{0} фото неметтинди.",
+ "{0} fotoğraf eklendi, {1} dosya görsel olmadığı için atlandı.": "{0} фото неметтинди, {1} файл чурук эвес болганындан эрттирттинди.",
+ "{0} fotoğraf kaydedildi, {1} fotoğrafta hata var.": "{0} фото кадагалаттынды, {1} фотода частырыг бар.",
+ "İptal edildi. {0} fotoğraf kaydedildi.": "Соксаттынды. {0} фото кадагалаттынды.",
+ "Çıktı ayarları": "Түңнел тургузуглары",
+ "Çıktı klasörünü seç": "Түңнел папказын шилип ал",
+ "İşlemi iptal et": "Ажылды соксат",
+ "İşleniyor": "Кылдынып тур"
 }

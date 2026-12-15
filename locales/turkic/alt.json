@@ -750,5 +750,22 @@
  "Kaydedilemedi: {0}": "Кадалбады: {0}",
  "Kaydedildi: {0}": "Кадалды: {0}",
  "Ölçü {0}–{1} piksel arasında olmalı.": "Кеми {0}–{1} пиксель ортозында болор керек.",
- "Renk sayısı {0}–{1} arasında olmalı.": "Ӧҥдӧрдиҥ тоозы {0}–{1} ортозында болор керек."
+ "Renk sayısı {0}–{1} arasında olmalı.": "Ӧҥдӧрдиҥ тоозы {0}–{1} ортозында болор керек.",
+ "Bu fotoğraflar zaten kuyrukta.": "Бу фотолор кезекте бар.",
+ "Fotoğraf ekle": "Фото кожор",
+ "Fotoğrafları buraya sürükleyin": "Фотолорды мында тартыгар",
+ "veya aşağıdan Fotoğraf ekle": "эмезе тӧмӧнинеҥ Фото кожор",
+ "Kuyruğu temizle": "Кезекти арутта",
+ "Tümünü kaydet": "Ончозын кадагала",
+ "Tümünü kaydet ({0})": "Ончозын кадагала ({0})",
+ "Kaydediliyor {0}/{1}": "Кадагалап јат {0}/{1}",
+ "Kaydedildi: {0} fotoğraf → {1}": "Кадагалалды: {0} фото → {1}",
+ "{0} fotoğraf eklendi.": "{0} фото кожулды.",
+ "{0} fotoğraf eklendi, {1} dosya görsel olmadığı için atlandı.": "{0} фото кожулды, {1} файл јурук эмес болгоны учун ӧткӱрилди.",
+ "{0} fotoğraf kaydedildi, {1} fotoğrafta hata var.": "{0} фото кадагалалды, {1} фотодо јастыра бар.",
+ "İptal edildi. {0} fotoğraf kaydedildi.": "Јок эдилди. {0} фото кадагалалды.",
+ "Çıktı ayarları": "Чыгыштыҥ тургузулары",
+ "Çıktı klasörünü seç": "Чыгыштыҥ папказын талда",
+ "İşlemi iptal et": "Ишти јок эт",
+ "İşleniyor": "Иштелип јат"
 }

@@ -750,5 +750,22 @@
  "Kaydedilemedi: {0}": "Saqlab bo‘lmadi: {0}",
  "Kaydedildi: {0}": "Saqlandi: {0}",
  "Ölçü {0}–{1} piksel arasında olmalı.": "O‘lcham {0}–{1} piksel oralig‘ida bo‘lishi kerak.",
- "Renk sayısı {0}–{1} arasında olmalı.": "Ranglar soni {0}–{1} oralig‘ida bo‘lishi kerak."
+ "Renk sayısı {0}–{1} arasında olmalı.": "Ranglar soni {0}–{1} oralig‘ida bo‘lishi kerak.",
+ "Bu fotoğraflar zaten kuyrukta.": "Bu suratlar allaqachon navbatda.",
+ "Fotoğraf ekle": "Surat qo‘shish",
+ "Fotoğrafları buraya sürükleyin": "Suratlarni shu yerga torting",
+ "veya aşağıdan Fotoğraf ekle": "yoki pastdagi Surat qo‘shish tugmasidan foydalaning",
+ "Kuyruğu temizle": "Navbatni tozalash",
+ "Tümünü kaydet": "Hammasini saqlash",
+ "Tümünü kaydet ({0})": "Hammasini saqlash ({0})",
+ "Kaydediliyor {0}/{1}": "Saqlanmoqda {0}/{1}",
+ "Kaydedildi: {0} fotoğraf → {1}": "Saqlandi: {0} ta surat → {1}",
+ "{0} fotoğraf eklendi.": "{0} ta surat qo‘shildi.",
+ "{0} fotoğraf eklendi, {1} dosya görsel olmadığı için atlandı.": "{0} ta surat qo‘shildi, {1} ta fayl rasm bo‘lmagani uchun o‘tkazib yuborildi.",
+ "{0} fotoğraf kaydedildi, {1} fotoğrafta hata var.": "{0} ta surat saqlandi, {1} ta suratda xato bor.",
+ "İptal edildi. {0} fotoğraf kaydedildi.": "Bekor qilindi. {0} ta surat saqlandi.",
+ "Çıktı ayarları": "Chiqish sozlamalari",
+ "Çıktı klasörünü seç": "Chiqish jildini tanlash",
+ "İşlemi iptal et": "Amalni bekor qilish",
+ "İşleniyor": "Ishlanmoqda"
 }

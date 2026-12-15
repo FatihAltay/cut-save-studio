@@ -750,5 +750,22 @@
  "Kaydedilemedi: {0}": "Сактоо мүмкүн болбоду: {0}",
  "Kaydedildi: {0}": "Сакталды: {0}",
  "Ölçü {0}–{1} piksel arasında olmalı.": "Өлчөм {0}–{1} пиксел аралыгында болушу керек.",
- "Renk sayısı {0}–{1} arasında olmalı.": "Түстөрдүн саны {0}–{1} аралыгында болушу керек."
+ "Renk sayısı {0}–{1} arasında olmalı.": "Түстөрдүн саны {0}–{1} аралыгында болушу керек.",
+ "Bu fotoğraflar zaten kuyrukta.": "Бул сүрөттөр кезекте бар.",
+ "Fotoğraf ekle": "Сүрөт кошуу",
+ "Fotoğrafları buraya sürükleyin": "Сүрөттөрдү бул жерге сүйрөңүз",
+ "veya aşağıdan Fotoğraf ekle": "же төмөндөгү «Сүрөт кошуу» баскычын колдонуңуз",
+ "Kuyruğu temizle": "Кезекти тазалоо",
+ "Tümünü kaydet": "Баарын сактоо",
+ "Tümünü kaydet ({0})": "Баарын сактоо ({0})",
+ "Kaydediliyor {0}/{1}": "Сакталууда {0}/{1}",
+ "Kaydedildi: {0} fotoğraf → {1}": "Сакталды: {0} сүрөт → {1}",
+ "{0} fotoğraf eklendi.": "{0} сүрөт кошулду.",
+ "{0} fotoğraf eklendi, {1} dosya görsel olmadığı için atlandı.": "{0} сүрөт кошулду, {1} файл сүрөт болбогондуктан өткөрүлүп жиберилди.",
+ "{0} fotoğraf kaydedildi, {1} fotoğrafta hata var.": "{0} сүрөт сакталды, {1} сүрөттө ката бар.",
+ "İptal edildi. {0} fotoğraf kaydedildi.": "Жокко чыгарылды. {0} сүрөт сакталды.",
+ "Çıktı ayarları": "Чыгуу жөндөөлөрү",
+ "Çıktı klasörünü seç": "Чыгуу папкасын тандоо",
+ "İşlemi iptal et": "Аракетти жокко чыгаруу",
+ "İşleniyor": "Иштетилүүдө"
 }

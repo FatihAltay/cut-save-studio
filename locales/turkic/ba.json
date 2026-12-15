@@ -750,5 +750,22 @@
  "Kaydedilemedi: {0}": "Һаҡлап булманы: {0}",
  "Kaydedildi: {0}": "Һаҡланды: {0}",
  "Ölçü {0}–{1} piksel arasında olmalı.": "Ҙурлыҡ {0}–{1} пиксель араһында булырға тейеш.",
- "Renk sayısı {0}–{1} arasında olmalı.": "Төҫтәр һаны {0}–{1} араһында булырға тейеш."
+ "Renk sayısı {0}–{1} arasında olmalı.": "Төҫтәр һаны {0}–{1} араһында булырға тейеш.",
+ "Bu fotoğraflar zaten kuyrukta.": "Был фотолар инде сиратта.",
+ "Fotoğraf ekle": "Фото өҫтәү",
+ "Fotoğrafları buraya sürükleyin": "Фотоларҙы бында һөйрәгеҙ",
+ "veya aşağıdan Fotoğraf ekle": "йәки аҫтағы «Фото өҫтәү» төймәһен ҡулланығыҙ",
+ "Kuyruğu temizle": "Сиратты таҙартыу",
+ "Tümünü kaydet": "Бөтәһен дә һаҡлау",
+ "Tümünü kaydet ({0})": "Бөтәһен дә һаҡлау ({0})",
+ "Kaydediliyor {0}/{1}": "Һаҡлана {0}/{1}",
+ "Kaydedildi: {0} fotoğraf → {1}": "Һаҡланды: {0} фото → {1}",
+ "{0} fotoğraf eklendi.": "{0} фото өҫтәлде.",
+ "{0} fotoğraf eklendi, {1} dosya görsel olmadığı için atlandı.": "{0} фото өҫтәлде, {1} файл һүрәт булмағанлыҡтан ҡалдырылды.",
+ "{0} fotoğraf kaydedildi, {1} fotoğrafta hata var.": "{0} фото һаҡланды, {1} фотола хата бар.",
+ "İptal edildi. {0} fotoğraf kaydedildi.": "Баш тартылды. {0} фото һаҡланды.",
+ "Çıktı ayarları": "Сығыш көйләүҙәре",
+ "Çıktı klasörünü seç": "Сығыш папкаһын һайлау",
+ "İşlemi iptal et": "Эштән баш тартыу",
+ "İşleniyor": "Эшкәртелә"
 }

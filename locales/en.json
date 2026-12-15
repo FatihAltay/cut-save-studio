@@ -750,5 +750,22 @@
   "Kaydedilemedi: {0}": "Could not save: {0}",
   "Kaydedildi: {0}": "Saved: {0}",
   "Ölçü {0}–{1} piksel arasında olmalı.": "Size must be between {0} and {1} pixels.",
-  "Renk sayısı {0}–{1} arasında olmalı.": "Color count must be between {0} and {1}."
+  "Renk sayısı {0}–{1} arasında olmalı.": "Color count must be between {0} and {1}.",
+  "Bu fotoğraflar zaten kuyrukta.": "These photos are already in the queue.",
+  "Fotoğraf ekle": "Add photo",
+  "Fotoğrafları buraya sürükleyin": "Drag photos here",
+  "veya aşağıdan Fotoğraf ekle": "or use Add photo below",
+  "Kuyruğu temizle": "Clear queue",
+  "Tümünü kaydet": "Save all",
+  "Tümünü kaydet ({0})": "Save all ({0})",
+  "Kaydediliyor {0}/{1}": "Saving {0}/{1}",
+  "Kaydedildi: {0} fotoğraf → {1}": "Saved: {0} photos → {1}",
+  "{0} fotoğraf eklendi.": "{0} photos added.",
+  "{0} fotoğraf eklendi, {1} dosya görsel olmadığı için atlandı.": "{0} photos added, {1} files skipped because they are not images.",
+  "{0} fotoğraf kaydedildi, {1} fotoğrafta hata var.": "{0} photos saved, {1} photos had errors.",
+  "İptal edildi. {0} fotoğraf kaydedildi.": "Cancelled. {0} photos saved.",
+  "Çıktı ayarları": "Output settings",
+  "Çıktı klasörünü seç": "Choose output folder",
+  "İşlemi iptal et": "Cancel the operation",
+  "İşleniyor": "Processing"
 }

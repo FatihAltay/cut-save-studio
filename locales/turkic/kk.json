@@ -750,5 +750,22 @@
  "Kaydedilemedi: {0}": "Сақтау мүмкін болмады: {0}",
  "Kaydedildi: {0}": "Сақталды: {0}",
  "Ölçü {0}–{1} piksel arasında olmalı.": "Өлшем {0}–{1} пиксель аралығында болуы керек.",
- "Renk sayısı {0}–{1} arasında olmalı.": "Түстер саны {0}–{1} аралығында болуы керек."
+ "Renk sayısı {0}–{1} arasında olmalı.": "Түстер саны {0}–{1} аралығында болуы керек.",
+ "Bu fotoğraflar zaten kuyrukta.": "Бұл фотолар кезекте бар.",
+ "Fotoğraf ekle": "Фото қосу",
+ "Fotoğrafları buraya sürükleyin": "Фотоларды осында сүйреңіз",
+ "veya aşağıdan Fotoğraf ekle": "немесе төмендегі «Фото қосу» батырмасын пайдаланыңыз",
+ "Kuyruğu temizle": "Кезекті тазалау",
+ "Tümünü kaydet": "Барлығын сақтау",
+ "Tümünü kaydet ({0})": "Барлығын сақтау ({0})",
+ "Kaydediliyor {0}/{1}": "Сақталуда {0}/{1}",
+ "Kaydedildi: {0} fotoğraf → {1}": "Сақталды: {0} фото → {1}",
+ "{0} fotoğraf eklendi.": "{0} фото қосылды.",
+ "{0} fotoğraf eklendi, {1} dosya görsel olmadığı için atlandı.": "{0} фото қосылды, {1} файл сурет болмағандықтан өткізілді.",
+ "{0} fotoğraf kaydedildi, {1} fotoğrafta hata var.": "{0} фото сақталды, {1} фотода қате бар.",
+ "İptal edildi. {0} fotoğraf kaydedildi.": "Тоқтатылды. {0} фото сақталды.",
+ "Çıktı ayarları": "Шығыс баптаулары",
+ "Çıktı klasörünü seç": "Шығыс қалтасын таңдау",
+ "İşlemi iptal et": "Әрекетті болдырмау",
+ "İşleniyor": "Өңделуде"
 }

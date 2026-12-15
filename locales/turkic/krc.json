@@ -750,5 +750,22 @@
  "Kaydedilemedi: {0}": "Сакъланмады: {0}",
  "Kaydedildi: {0}": "Сакъланды: {0}",
  "Ölçü {0}–{1} piksel arasında olmalı.": "Ёлчем {0}–{1} пиксель арасында болургъа керекди.",
- "Renk sayısı {0}–{1} arasında olmalı.": "Бояуланы саны {0}–{1} арасында болургъа керекди."
+ "Renk sayısı {0}–{1} arasında olmalı.": "Бояуланы саны {0}–{1} арасында болургъа керекди.",
+ "Bu fotoğraflar zaten kuyrukta.": "Бу суратла кезиуде барды.",
+ "Fotoğraf ekle": "Сурат къош",
+ "Fotoğrafları buraya sürükleyin": "Суратланы бери тартыгъыз",
+ "veya aşağıdan Fotoğraf ekle": "неда тюбюндеги «Сурат къош» тюймени басыгъыз",
+ "Kuyruğu temizle": "Кезиуню тазала",
+ "Tümünü kaydet": "Барысын да сакъла",
+ "Tümünü kaydet ({0})": "Барысын да сакъла ({0})",
+ "Kaydediliyor {0}/{1}": "Сакъланады {0}/{1}",
+ "Kaydedildi: {0} fotoğraf → {1}": "Сакъланды: {0} сурат → {1}",
+ "{0} fotoğraf eklendi.": "{0} сурат къошулду.",
+ "{0} fotoğraf eklendi, {1} dosya görsel olmadığı için atlandı.": "{0} сурат къошулду, {1} файл сурат болмагъаны ючюн ётюлдю.",
+ "{0} fotoğraf kaydedildi, {1} fotoğrafta hata var.": "{0} сурат сакъланды, {1} суратда хата барды.",
+ "İptal edildi. {0} fotoğraf kaydedildi.": "Ызына алынды. {0} сурат сакъланды.",
+ "Çıktı ayarları": "Чыгъыу джарашдырыула",
+ "Çıktı klasörünü seç": "Чыгъыу папканы сайла",
+ "İşlemi iptal et": "Ишни ызына ал",
+ "İşleniyor": "Ишленеди"
 }

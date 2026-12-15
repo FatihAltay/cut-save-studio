@@ -750,5 +750,22 @@
  "Kaydedilemedi: {0}": "Сақталбады: {0}",
  "Kaydedildi: {0}": "Сақталды: {0}",
  "Ölçü {0}–{1} piksel arasında olmalı.": "Ӧлчем {0}–{1} пиксель арызында полар керек.",
- "Renk sayısı {0}–{1} arasında olmalı.": "Ӧңнер саны {0}–{1} арызында полар керек."
+ "Renk sayısı {0}–{1} arasında olmalı.": "Ӧңнер саны {0}–{1} арызында полар керек.",
+ "Bu fotoğraflar zaten kuyrukta.": "Пу фотолар очередьте пар.",
+ "Fotoğraf ekle": "Фото қошар",
+ "Fotoğrafları buraya sürükleyin": "Фотоларны мында тартыңар",
+ "veya aşağıdan Fotoğraf ekle": "азы алтындаң Фото қошар",
+ "Kuyruğu temizle": "Очередьны арығла",
+ "Tümünü kaydet": "Парын хадағла",
+ "Tümünü kaydet ({0})": "Парын хадағла ({0})",
+ "Kaydediliyor {0}/{1}": "Хадағлапча {0}/{1}",
+ "Kaydedildi: {0} fotoğraf → {1}": "Хадағланды: {0} фото → {1}",
+ "{0} fotoğraf eklendi.": "{0} фото қошылды.",
+ "{0} fotoğraf eklendi, {1} dosya görsel olmadığı için atlandı.": "{0} фото қошылды, {1} файл сурет нимес, тасталды.",
+ "{0} fotoğraf kaydedildi, {1} fotoğrafta hata var.": "{0} фото хадағланды, {1} фотода ошибка пар.",
+ "İptal edildi. {0} fotoğraf kaydedildi.": "Чоқ қылынды. {0} фото хадағланды.",
+ "Çıktı ayarları": "Шығыш настройкалары",
+ "Çıktı klasörünü seç": "Шығыш папказын талда",
+ "İşlemi iptal et": "Ишти чоқ қыл",
+ "İşleniyor": "Иштелче"
 }

@@ -750,5 +750,22 @@
  "Kaydedilemedi: {0}": "Saklanmady: {0}",
  "Kaydedildi: {0}": "Saklandy: {0}",
  "Ölçü {0}–{1} piksel arasında olmalı.": "Ölçeg {0}–{1} piksel aralygynda bolmaly.",
- "Renk sayısı {0}–{1} arasında olmalı.": "Reňk sany {0}–{1} aralygynda bolmaly."
+ "Renk sayısı {0}–{1} arasında olmalı.": "Reňk sany {0}–{1} aralygynda bolmaly.",
+ "Bu fotoğraflar zaten kuyrukta.": "Bu suratlar eýýäm nobatda.",
+ "Fotoğraf ekle": "Surat goş",
+ "Fotoğrafları buraya sürükleyin": "Suratlary şu ýere süýräň",
+ "veya aşağıdan Fotoğraf ekle": "ýa-da aşakdaky Surat goş düwmesini ulanyň",
+ "Kuyruğu temizle": "Nobaty arassala",
+ "Tümünü kaydet": "Hemmesini ýatda sakla",
+ "Tümünü kaydet ({0})": "Hemmesini ýatda sakla ({0})",
+ "Kaydediliyor {0}/{1}": "Ýatda saklanýar {0}/{1}",
+ "Kaydedildi: {0} fotoğraf → {1}": "Ýatda saklandy: {0} surat → {1}",
+ "{0} fotoğraf eklendi.": "{0} surat goşuldy.",
+ "{0} fotoğraf eklendi, {1} dosya görsel olmadığı için atlandı.": "{0} surat goşuldy, {1} faýl surat däldigi üçin geçildi.",
+ "{0} fotoğraf kaydedildi, {1} fotoğrafta hata var.": "{0} surat ýatda saklandy, {1} suratda ýalňyşlyk bar.",
+ "İptal edildi. {0} fotoğraf kaydedildi.": "Ýatyryldy. {0} surat ýatda saklandy.",
+ "Çıktı ayarları": "Çykyş sazlamalary",
+ "Çıktı klasörünü seç": "Çykyş bukjasyny saýla",
+ "İşlemi iptal et": "Amaly ýatyr",
+ "İşleniyor": "Işlenýär"
 }

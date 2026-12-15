@@ -703,5 +703,22 @@
   "Kaydedilemedi: {0}": "Speichern fehlgeschlagen: {0}",
   "Kaydedildi: {0}": "Gespeichert: {0}",
   "Ölçü {0}–{1} piksel arasında olmalı.": "Die Größe muss zwischen {0} und {1} Pixeln liegen.",
-  "Renk sayısı {0}–{1} arasında olmalı.": "Die Farbanzahl muss zwischen {0} und {1} liegen."
+  "Renk sayısı {0}–{1} arasında olmalı.": "Die Farbanzahl muss zwischen {0} und {1} liegen.",
+  "Bu fotoğraflar zaten kuyrukta.": "Diese Fotos sind bereits in der Warteschlange.",
+  "Fotoğraf ekle": "Foto hinzufügen",
+  "Fotoğrafları buraya sürükleyin": "Fotos hierher ziehen",
+  "veya aşağıdan Fotoğraf ekle": "oder unten Foto hinzufügen verwenden",
+  "Kuyruğu temizle": "Warteschlange leeren",
+  "Tümünü kaydet": "Alle speichern",
+  "Tümünü kaydet ({0})": "Alle speichern ({0})",
+  "Kaydediliyor {0}/{1}": "Wird gespeichert {0}/{1}",
+  "Kaydedildi: {0} fotoğraf → {1}": "Gespeichert: {0} Fotos → {1}",
+  "{0} fotoğraf eklendi.": "{0} Fotos hinzugefügt.",
+  "{0} fotoğraf eklendi, {1} dosya görsel olmadığı için atlandı.": "{0} Fotos hinzugefügt, {1} Dateien übersprungen, da sie keine Bilder sind.",
+  "{0} fotoğraf kaydedildi, {1} fotoğrafta hata var.": "{0} Fotos gespeichert, bei {1} Fotos ist ein Fehler aufgetreten.",
+  "İptal edildi. {0} fotoğraf kaydedildi.": "Abgebrochen. {0} Fotos gespeichert.",
+  "Çıktı ayarları": "Ausgabeeinstellungen",
+  "Çıktı klasörünü seç": "Ausgabeordner wählen",
+  "İşlemi iptal et": "Vorgang abbrechen",
+  "İşleniyor": "Wird verarbeitet"
 }

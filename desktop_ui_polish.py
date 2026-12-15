@@ -145,6 +145,7 @@ class Polish:
         archive = getattr(app, 'sag_frame', None)
         if archive is not None and archive.winfo_ismapped():
             roots.append(archive)
+        roots.extend(getattr(app, 'workspace_extra_roots', ()))
         return [r for r in roots if r is not None]
 
     def style_buttons(self):
@@ -168,7 +169,7 @@ class Polish:
             if inside(widget, nav):
                 return
             self.styled.add(widget)
-            if widget in primary:
+            if widget in primary or getattr(widget, '_workspace_primary', False):
                 height = int(widget.cget('height') or 44)
                 widget._scs_role = 'primary'
                 widget.configure(corner_radius=max(8, height // 2))

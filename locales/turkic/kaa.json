@@ -750,5 +750,22 @@
  "Kaydedilemedi: {0}": "Saqlap bolmadı: {0}",
  "Kaydedildi: {0}": "Saqlandı: {0}",
  "Ölçü {0}–{1} piksel arasında olmalı.": "Ólshem {0}–{1} piksel aralıǵında bolıwı kerek.",
- "Renk sayısı {0}–{1} arasında olmalı.": "Reńler sanı {0}–{1} aralıǵında bolıwı kerek."
+ "Renk sayısı {0}–{1} arasında olmalı.": "Reńler sanı {0}–{1} aralıǵında bolıwı kerek.",
+ "Bu fotoğraflar zaten kuyrukta.": "Bul fotolar áljaqashan gezekte.",
+ "Fotoğraf ekle": "Foto qosıw",
+ "Fotoğrafları buraya sürükleyin": "Fotolardı usı jerge súyreń",
+ "veya aşağıdan Fotoğraf ekle": "yamasa tómendegi «Foto qosıw» túymesin basıń",
+ "Kuyruğu temizle": "Gezekti tazalaw",
+ "Tümünü kaydet": "Barlıǵın saqlaw",
+ "Tümünü kaydet ({0})": "Barlıǵın saqlaw ({0})",
+ "Kaydediliyor {0}/{1}": "Saqlanbaqta {0}/{1}",
+ "Kaydedildi: {0} fotoğraf → {1}": "Saqlandı: {0} foto → {1}",
+ "{0} fotoğraf eklendi.": "{0} foto qosıldı.",
+ "{0} fotoğraf eklendi, {1} dosya görsel olmadığı için atlandı.": "{0} foto qosıldı, {1} fayl súwret bolmaǵanı ushın ótkizip jiberildi.",
+ "{0} fotoğraf kaydedildi, {1} fotoğrafta hata var.": "{0} foto saqlandı, {1} fotoda qátelik bar.",
+ "İptal edildi. {0} fotoğraf kaydedildi.": "Biykar etildi. {0} foto saqlandı.",
+ "Çıktı ayarları": "Shıǵıs sazlawları",
+ "Çıktı klasörünü seç": "Shıǵıs papkasın tańlaw",
+ "İşlemi iptal et": "Ámeldi biykar etiw",
+ "İşleniyor": "Islenbekte"
 }

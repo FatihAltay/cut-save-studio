@@ -750,5 +750,22 @@
  "Kaydedilemedi: {0}": "Сакланмады: {0}",
  "Kaydedildi: {0}": "Сакланды: {0}",
  "Ölçü {0}–{1} piksel arasında olmalı.": "Оьлшем {0}–{1} пиксель арасында болмага керек.",
- "Renk sayısı {0}–{1} arasında olmalı.": "Туьс саны {0}–{1} арасында болмага керек."
+ "Renk sayısı {0}–{1} arasında olmalı.": "Туьс саны {0}–{1} арасында болмага керек.",
+ "Bu fotoğraflar zaten kuyrukta.": "Бу фотосуьвретлер кезекте бар.",
+ "Fotoğraf ekle": "Фотосуьврет косув",
+ "Fotoğrafları buraya sürükleyin": "Фотосуьвретлерди мында тартып экелинъиз",
+ "veya aşağıdan Fotoğraf ekle": "яде астан Фотосуьврет косув",
+ "Kuyruğu temizle": "Кезекти тазалав",
+ "Tümünü kaydet": "Барысын саклав",
+ "Tümünü kaydet ({0})": "Барысын саклав ({0})",
+ "Kaydediliyor {0}/{1}": "Сакланады {0}/{1}",
+ "Kaydedildi: {0} fotoğraf → {1}": "Сакланды: {0} фотосуьврет → {1}",
+ "{0} fotoğraf eklendi.": "{0} фотосуьврет косылды.",
+ "{0} fotoğraf eklendi, {1} dosya görsel olmadığı için atlandı.": "{0} фотосуьврет косылды, {1} файл суьврет болмаганы ушын калдырылды.",
+ "{0} fotoğraf kaydedildi, {1} fotoğrafta hata var.": "{0} фотосуьврет сакланды, {1} фотосуьвретте янълыс бар.",
+ "İptal edildi. {0} fotoğraf kaydedildi.": "Болдырмалды. {0} фотосуьврет сакланды.",
+ "Çıktı ayarları": "Шыгыс параметрлери",
+ "Çıktı klasörünü seç": "Шыгыс папкасын сайлав",
+ "İşlemi iptal et": "Ислевди болдырмав",
+ "İşleniyor": "Исленеди"
 }

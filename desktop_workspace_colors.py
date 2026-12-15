@@ -49,6 +49,7 @@ class WorkspaceColors:
         blues={str(palette[key]).lower() for palette in (brand.DARK,brand.LIGHT)
                for key in ('BRAND_BLUE','PRIMARY_ACTION','FOCUS','NAV_ACTIVE')}
         def host_color(widget):
+            if getattr(widget,'_workspace_root_canvas',False):return p['canvas']
             if widget in (self.workspace.home,self.app.panel_convert,self.workspace.columns,self.workspace.source,self.app.public_url_panel,self.app.panel_indir):return p['canvas']
             try:host=widget.pack_info().get('in',widget.master)
             except Exception:host=widget.master
@@ -99,7 +100,7 @@ class WorkspaceColors:
                 widget._workspace_focus=p['focus']
                 widget._workspace_selection_border=p['controlborder']
                 widget._workspace_gap=bg
-                if widget in primary:
+                if widget in primary or getattr(widget,'_workspace_primary',False):
                     disabled=widget.cget('state')=='disabled'
                     color=p['disabled'] if disabled else p['pressed'] if widget in self.pressed else p['action']
                     self.fix(widget,fg_color=color,hover_color=p['hover'],text_color=p['onprimary'],text_color_disabled=p['disabled_text'],border_color=bg,bg_color=bg)
@@ -109,7 +110,7 @@ class WorkspaceColors:
                 widget._canvas.configure(highlightbackground=bg,highlightcolor=p['focus'])
                 if widget not in self.bound:
                     self.bound.add(widget)
-                    if widget in primary:
+                    if widget in primary or getattr(widget,'_workspace_primary',False):
                         widget._canvas.bind('<ButtonPress-1>',lambda e,w=widget:self.press(w),add='+')
                         widget._canvas.bind('<ButtonRelease-1>',lambda e,w=widget:self.release(w),add='+')
                         widget._canvas.bind('<Leave>',lambda e,w=widget:self.release(w),add='+')
@@ -153,6 +154,9 @@ class WorkspaceColors:
         visit(self.app.panel_indir)
         visit(self.workspace.execution_footer)
         visit(self.app.sag_frame)
+        # Pages added later (Piksel Art) join the same pass instead of painting themselves.
+        for root in getattr(self.app,'workspace_extra_roots',()):
+            if root.winfo_exists():visit(root)
         # Lazy right-hand service/editor panels inherit the same control tokens.
         # The original navigation rail and its semantic selection stay untouched.
         known={self.workspace.home,self.app.nav_frame,self.app.paned,self.app.orta_kapsayici,self.app.sag_frame}

@@ -750,5 +750,22 @@
  "Kaydedilemedi: {0}": "Saklanamadı: {0}",
  "Kaydedildi: {0}": "Saklandı: {0}",
  "Ölçü {0}–{1} piksel arasında olmalı.": "Ölçü {0}–{1} piksel arasında olmalı.",
- "Renk sayısı {0}–{1} arasında olmalı.": "Renk sayısı {0}–{1} arasında olmalı."
+ "Renk sayısı {0}–{1} arasında olmalı.": "Renk sayısı {0}–{1} arasında olmalı.",
+ "Bu fotoğraflar zaten kuyrukta.": "Bu fotografiyalar artık sırada.",
+ "Fotoğraf ekle": "Fotografiya ekle",
+ "Fotoğrafları buraya sürükleyin": "Fotografiyaları buraya taşıyın",
+ "veya aşağıdan Fotoğraf ekle": "ya da aşaada «Fotografiya ekle» basın",
+ "Kuyruğu temizle": "Sırayı temizle",
+ "Tümünü kaydet": "Hepsini kaydet",
+ "Tümünü kaydet ({0})": "Hepsini kaydet ({0})",
+ "Kaydediliyor {0}/{1}": "Kaydediler {0}/{1}",
+ "Kaydedildi: {0} fotoğraf → {1}": "Kaydedildi: {0} fotografiya → {1}",
+ "{0} fotoğraf eklendi.": "{0} fotografiya eklendi.",
+ "{0} fotoğraf eklendi, {1} dosya görsel olmadığı için atlandı.": "{0} fotografiya eklendi, {1} fayl resim olmadıı için geçildi.",
+ "{0} fotoğraf kaydedildi, {1} fotoğrafta hata var.": "{0} fotografiya kaydedildi, {1} fotografiyada yannışlık var.",
+ "İptal edildi. {0} fotoğraf kaydedildi.": "Vazgeçildi. {0} fotografiya kaydedildi.",
+ "Çıktı ayarları": "Çıkış ayarları",
+ "Çıktı klasörünü seç": "Çıkış papkasını seç",
+ "İşlemi iptal et": "İşlemdän vazgeç",
+ "İşleniyor": "İşlener"
 }

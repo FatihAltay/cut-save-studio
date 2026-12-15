@@ -764,5 +764,22 @@
   "Kaydedilemedi: {0}": "保存できませんでした: {0}",
   "Kaydedildi: {0}": "保存しました: {0}",
   "Ölçü {0}–{1} piksel arasında olmalı.": "サイズは{0}～{1}ピクセルの範囲で指定してください。",
-  "Renk sayısı {0}–{1} arasında olmalı.": "色数は{0}～{1}の範囲で指定してください。"
+  "Renk sayısı {0}–{1} arasında olmalı.": "色数は{0}～{1}の範囲で指定してください。",
+  "Bu fotoğraflar zaten kuyrukta.": "これらの写真はすでにキューにあります。",
+  "Fotoğraf ekle": "写真を追加",
+  "Fotoğrafları buraya sürükleyin": "ここに写真をドラッグ",
+  "veya aşağıdan Fotoğraf ekle": "または下の「写真を追加」を使用",
+  "Kuyruğu temizle": "キューをクリア",
+  "Tümünü kaydet": "すべて保存",
+  "Tümünü kaydet ({0})": "すべて保存 ({0})",
+  "Kaydediliyor {0}/{1}": "保存中 {0}/{1}",
+  "Kaydedildi: {0} fotoğraf → {1}": "保存しました: 写真 {0} 枚 → {1}",
+  "{0} fotoğraf eklendi.": "写真を {0} 枚追加しました。",
+  "{0} fotoğraf eklendi, {1} dosya görsel olmadığı için atlandı.": "写真を {0} 枚追加しました。画像ではないファイル {1} 件をスキップしました。",
+  "{0} fotoğraf kaydedildi, {1} fotoğrafta hata var.": "写真を {0} 枚保存しました。{1} 枚でエラーが発生しました。",
+  "İptal edildi. {0} fotoğraf kaydedildi.": "キャンセルしました。写真を {0} 枚保存しました。",
+  "Çıktı ayarları": "出力設定",
+  "Çıktı klasörünü seç": "出力フォルダーを選択",
+  "İşlemi iptal et": "処理をキャンセル",
+  "İşleniyor": "処理中"
 }

@@ -750,5 +750,22 @@
  "Kaydedilemedi: {0}": "Упраймарӗ: {0}",
  "Kaydedildi: {0}": "Упранӑ: {0}",
  "Ölçü {0}–{1} piksel arasında olmalı.": "Виҫе {0}–{1} пиксель хушшинче пулмалла.",
- "Renk sayısı {0}–{1} arasında olmalı.": "Тӗс шучӗ {0}–{1} хушшинче пулмалла."
+ "Renk sayısı {0}–{1} arasında olmalı.": "Тӗс шучӗ {0}–{1} хушшинче пулмалла.",
+ "Bu fotoğraflar zaten kuyrukta.": "Ку сӑнӳкерчӗксем черетре пур ӗнтӗ.",
+ "Fotoğraf ekle": "Сӑнӳкерчӗк хуш",
+ "Fotoğrafları buraya sürükleyin": "Сӑнӳкерчӗксене кунта сӗтӗрӗр",
+ "veya aşağıdan Fotoğraf ekle": "е аялтан Сӑнӳкерчӗк хуш",
+ "Kuyruğu temizle": "Черете тасат",
+ "Tümünü kaydet": "Пурне те упра",
+ "Tümünü kaydet ({0})": "Пурне те упра ({0})",
+ "Kaydediliyor {0}/{1}": "Упранать {0}/{1}",
+ "Kaydedildi: {0} fotoğraf → {1}": "Упранчӗ: {0} сӑнӳкерчӗк → {1}",
+ "{0} fotoğraf eklendi.": "{0} сӑнӳкерчӗк хушӑнчӗ.",
+ "{0} fotoğraf eklendi, {1} dosya görsel olmadığı için atlandı.": "{0} сӑнӳкерчӗк хушӑнчӗ, {1} файла ӳкерчӗк мар пулнипе сиктерсе хӑварнӑ.",
+ "{0} fotoğraf kaydedildi, {1} fotoğrafta hata var.": "{0} сӑнӳкерчӗк упранчӗ, {1} сӑнӳкерчӗкре йӑнӑш пур.",
+ "İptal edildi. {0} fotoğraf kaydedildi.": "Пӑрахӑҫланчӗ. {0} сӑнӳкерчӗк упранчӗ.",
+ "Çıktı ayarları": "Результат ӗнерлевӗсем",
+ "Çıktı klasörünü seç": "Результат папкине суйла",
+ "İşlemi iptal et": "Ӗҫе пӑрахӑҫла",
+ "İşleniyor": "Ӗҫлетпӗр"
 }

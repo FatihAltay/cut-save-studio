@@ -3,7 +3,7 @@
 **Ücretsiz, açık kaynak, reklamsız masaüstü video indirme, kesme ve dönüştürme uygulaması.**
 *Free, open-source, ad-free desktop app to download, cut and convert videos.* ([English below](#english))
 
-**[⬇ İndir / Download (Windows)](../../releases/tag/v0.3.0-beta.6)** · Hesap yok · Reklam yok · Telemetri yok · 32 dil
+**[⬇ İndir / Download (Windows)](../../releases/tag/v0.3.0-beta.7)** · Hesap yok · Reklam yok · Telemetri yok · 32 dil
 
 ![Kesit modu: önizleme, hızlı göz atma şeridi ve kesit aralığı](docs/screenshots/cuts.png)
 
@@ -43,9 +43,10 @@ abonelik veya sunucu yoktur.
   kopyası: 0–10 düzey, renk sayısı, paletler, kaydırmalı önce/sonra önizleme.
 - **Piksel Art sekmesi (oyun için):** fotoğrafı oyunda kullanılacak, tam istenen
   ölçüde küçük bir PNG'ye çevirir (16×16, 32×32, 48×64 karakter, 96×96 portre,
-  640×360 ekran ya da özel ölçü). Arka planı silme, 8–64 renk, isteğe bağlı
-  dither ve 1 piksel dış çizgi; nesne alta ortalanır, boşluk şeffaf kalır,
-  yarı saydam piksel olmaz. Önizleme oyundaki gibi 3× ve keskin.
+  640×360 ekran ya da özel ölçü). 8–64 renk, isteğe bağlı dither ve 1 piksel
+  dış çizgi; nesne alta ortalanır, boşluk şeffaf kalır, yarı saydam piksel
+  olmaz. Fotoğrafları ya da klasörü sürükleyip bırakın; kuyruktaki hepsi aynı
+  ayarlarla tek seferde kaydedilir, var olan dosyanın üzerine yazılmaz.
 - **Puzzle çıktısı:** fotoğrafın üzerine gerçek yapboz kesim çizgileri; 12'den 500'e
   parça sayısı, açık/koyu çizgi, yeni şekil. İstersen 3D yazıcı için STL dosyası
   da (boyut, kalınlık, parça boşluğu seçilebilir).
@@ -68,7 +69,7 @@ abonelik veya sunucu yoktur.
 
 ![Pixel art düzeyleri: orijinal, 1, 2, 3 ve 5. düzey](docs/screenshots/pixel-art-levels.png)
 
-![Piksel Art sekmesi: arka planı silinmiş kedi görseli, 128×128 oyun görseli, oyundaki gibi 3× önizleme](docs/screenshots/pixel-art-tab.png)
+![Piksel Art sekmesi: kuyrukta iki fotoğraf, seçili kedi görseli 128×128 oyun görseli olarak önizlemede](docs/screenshots/pixel-art-tab.png)
 
 ![Soldan sağa: arka planı silinmiş görsel, 48×64, 64×64, 96×96 ve 128×128 pixel art](docs/screenshots/pixel-art-tab-steps.png)
 
@@ -77,7 +78,7 @@ abonelik veya sunucu yoktur.
 ## İndirme
 
 Kurulum dosyası ve kurulum gerektirmeyen taşınabilir (portable) zip
-[Releases](../../releases/tag/v0.3.0-beta.6) sayfasındadır.
+[Releases](../../releases/tag/v0.3.0-beta.7) sayfasındadır.
 
 - **Sistem:** Windows 10 / 11, 64 bit (Windows 11'de denendi).
 - Ücretsiz kod imzalama başvurusu kabul edilene kadar Windows "bilgisayarınızı
@@ -130,7 +131,7 @@ Ekran görüntülerindeki örnek video: *Big Buck Bunny*, © Blender Foundation,
 
 ## English
 
-**[⬇ Download for Windows](../../releases/tag/v0.3.0-beta.6)** (installer or portable zip,
+**[⬇ Download for Windows](../../releases/tag/v0.3.0-beta.7)** (installer or portable zip,
 Windows 10 / 11, 64-bit) · No account · No ads · No telemetry · 32 languages
 
 Cut Save Studio downloads videos from a link, keeps only the parts you choose
@@ -146,8 +147,8 @@ channel/playlist downloads with per-item selection, local file conversion,
 animated GIF/WebP and vertical 9:16 outputs, optional GPU encoding, photo
 posts (Instagram, X, Reddit, direct images), an optional pixel art copy with a
 0-10 level and a before/after preview, a Pixel Art tab that turns a photo into a
-game-ready PNG at an exact size (16×16 to 640×360 or custom; background removal,
-8-64 colours, optional dither and 1 px outline, bottom-centred, no semi-transparent
+game-ready PNG at an exact size (16×16 to 640×360 or custom;
+drag and drop a queue of photos or folders, 8-64 colours, optional dither and 1 px outline, bottom-centred, no semi-transparent
 pixels, crisp 3× preview), puzzle output (jigsaw cut lines, 12-500
 pieces, optional 3D-printer STL), a rule-based batch conversion queue
 (all photos to GIF except these, some also to JPEG, separate output folders), a
@@ -156,7 +157,7 @@ refreshes the site list and retries, then says clearly if the site is not
 supported), and an interface in 32 languages, including Japanese (Modern
 interface) and 20 Turkic languages.
 
-![Pixel Art tab: a cut-out cat as a 128×128 game sprite with the in-game 3× preview](docs/screenshots/pixel-art-tab-en.png)
+![Pixel Art tab: two photos in the queue, the selected cut-out cat previewed as a 128×128 game sprite](docs/screenshots/pixel-art-tab-en.png)
 
 The installer is not code-signed yet, so Windows may show a SmartScreen
 warning: *More info → Run anyway*.

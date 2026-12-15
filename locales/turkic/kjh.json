@@ -750,5 +750,22 @@
  "Kaydedilemedi: {0}": "Хайраллалбаан: {0}",
  "Kaydedildi: {0}": "Хайраллал парды: {0}",
  "Ölçü {0}–{1} piksel arasında olmalı.": "Кимчее {0}–{1} пиксель аразында полар кирек.",
- "Renk sayısı {0}–{1} arasında olmalı.": "Ӧңнер саны {0}–{1} аразында полар кирек."
+ "Renk sayısı {0}–{1} arasında olmalı.": "Ӧңнер саны {0}–{1} аразында полар кирек.",
+ "Bu fotoğraflar zaten kuyrukta.": "Пу фотолар очередьте пар.",
+ "Fotoğraf ekle": "Фото хозар",
+ "Fotoğrafları buraya sürükleyin": "Фотоларны мында тартыңар",
+ "veya aşağıdan Fotoğraf ekle": "армаза алтынаң Фото хозар",
+ "Kuyruğu temizle": "Очередьті арығла",
+ "Tümünü kaydet": "Прайзын хадағла",
+ "Tümünü kaydet ({0})": "Прайзын хадағла ({0})",
+ "Kaydediliyor {0}/{1}": "Хадағлапча {0}/{1}",
+ "Kaydedildi: {0} fotoğraf → {1}": "Хадағланды: {0} фото → {1}",
+ "{0} fotoğraf eklendi.": "{0} фото хозылды.",
+ "{0} fotoğraf eklendi, {1} dosya görsel olmadığı için atlandı.": "{0} фото хозылды, {1} файл сурет нимес, тастал салылды.",
+ "{0} fotoğraf kaydedildi, {1} fotoğrafta hata var.": "{0} фото хадағланды, {1} фотода чазых пар.",
+ "İptal edildi. {0} fotoğraf kaydedildi.": "Тастал салылды. {0} фото хадағланды.",
+ "Çıktı ayarları": "Сығыс настройкалары",
+ "Çıktı klasörünü seç": "Сығыс папказын талла",
+ "İşlemi iptal et": "Тоғысты тастар",
+ "İşleniyor": "Ит парча"
 }

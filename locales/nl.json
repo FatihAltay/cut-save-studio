@@ -703,5 +703,22 @@
   "Kaydedilemedi: {0}": "Opslaan mislukt: {0}",
   "Kaydedildi: {0}": "Opgeslagen: {0}",
   "Ölçü {0}–{1} piksel arasında olmalı.": "Het formaat moet tussen {0} en {1} pixels liggen.",
-  "Renk sayısı {0}–{1} arasında olmalı.": "Het aantal kleuren moet tussen {0} en {1} liggen."
+  "Renk sayısı {0}–{1} arasında olmalı.": "Het aantal kleuren moet tussen {0} en {1} liggen.",
+  "Bu fotoğraflar zaten kuyrukta.": "Deze foto's staan al in de wachtrij.",
+  "Fotoğraf ekle": "Foto toevoegen",
+  "Fotoğrafları buraya sürükleyin": "Sleep foto's hierheen",
+  "veya aşağıdan Fotoğraf ekle": "of gebruik Foto toevoegen hieronder",
+  "Kuyruğu temizle": "Wachtrij wissen",
+  "Tümünü kaydet": "Alles opslaan",
+  "Tümünü kaydet ({0})": "Alles opslaan ({0})",
+  "Kaydediliyor {0}/{1}": "Opslaan {0}/{1}",
+  "Kaydedildi: {0} fotoğraf → {1}": "Opgeslagen: {0} foto's → {1}",
+  "{0} fotoğraf eklendi.": "{0} foto's toegevoegd.",
+  "{0} fotoğraf eklendi, {1} dosya görsel olmadığı için atlandı.": "{0} foto's toegevoegd, {1} bestanden overgeslagen omdat het geen afbeeldingen zijn.",
+  "{0} fotoğraf kaydedildi, {1} fotoğrafta hata var.": "{0} foto's opgeslagen, {1} foto's met fouten.",
+  "İptal edildi. {0} fotoğraf kaydedildi.": "Geannuleerd. {0} foto's opgeslagen.",
+  "Çıktı ayarları": "Uitvoerinstellingen",
+  "Çıktı klasörünü seç": "Uitvoermap kiezen",
+  "İşlemi iptal et": "Bewerking annuleren",
+  "İşleniyor": "Verwerken"
 }

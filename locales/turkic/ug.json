@@ -750,5 +750,22 @@
  "Kaydedilemedi: {0}": "ساقلىغىلى بولمىدى: {0}",
  "Kaydedildi: {0}": "ساقلاندى: {0}",
  "Ölçü {0}–{1} piksel arasında olmalı.": "ئۆلچەم {0}–{1} پىكسېل ئارىلىقىدا بولۇشى كېرەك.",
- "Renk sayısı {0}–{1} arasında olmalı.": "رەڭ سانى {0}–{1} ئارىلىقىدا بولۇشى كېرەك."
+ "Renk sayısı {0}–{1} arasında olmalı.": "رەڭ سانى {0}–{1} ئارىلىقىدا بولۇشى كېرەك.",
+ "Bu fotoğraflar zaten kuyrukta.": "بۇ سۈرەتلەر ئاللىقاچان ئۆچرەتتە.",
+ "Fotoğraf ekle": "سۈرەت قوشۇش",
+ "Fotoğrafları buraya sürükleyin": "سۈرەتلەرنى بۇ يەرگە سۆرەپ كىرىڭ",
+ "veya aşağıdan Fotoğraf ekle": "ياكى تۆۋەندىكى «سۈرەت قوشۇش» نى ئىشلىتىڭ",
+ "Kuyruğu temizle": "ئۆچرەتنى تازىلاش",
+ "Tümünü kaydet": "ھەممىنى ساقلاش",
+ "Tümünü kaydet ({0})": "ھەممىنى ساقلاش ({0})",
+ "Kaydediliyor {0}/{1}": "ساقلىنىۋاتىدۇ {0}/{1}",
+ "Kaydedildi: {0} fotoğraf → {1}": "ساقلاندى: {0} سۈرەت → {1}",
+ "{0} fotoğraf eklendi.": "{0} سۈرەت قوشۇلدى.",
+ "{0} fotoğraf eklendi, {1} dosya görsel olmadığı için atlandı.": "{0} سۈرەت قوشۇلدى، {1} ھۆججەت رەسىم بولمىغاچقا ئاتلاپ ئۆتۈلدى.",
+ "{0} fotoğraf kaydedildi, {1} fotoğrafta hata var.": "{0} سۈرەت ساقلاندى، {1} سۈرەتتە خاتالىق بار.",
+ "İptal edildi. {0} fotoğraf kaydedildi.": "بىكار قىلىندى. {0} سۈرەت ساقلاندى.",
+ "Çıktı ayarları": "چىقىرىش تەڭشەكلىرى",
+ "Çıktı klasörünü seç": "چىقىرىش قىسقۇچىنى تاللاش",
+ "İşlemi iptal et": "مەشغۇلاتنى بىكار قىلىش",
+ "İşleniyor": "بىر تەرەپ قىلىنىۋاتىدۇ"
 }

@@ -750,5 +750,22 @@
  "Kaydedilemedi: {0}": "Saxlanıla bilmədi: {0}",
  "Kaydedildi: {0}": "Saxlanıldı: {0}",
  "Ölçü {0}–{1} piksel arasında olmalı.": "Ölçü {0}–{1} piksel arasında olmalıdır.",
- "Renk sayısı {0}–{1} arasında olmalı.": "Rəng sayı {0}–{1} arasında olmalıdır."
+ "Renk sayısı {0}–{1} arasında olmalı.": "Rəng sayı {0}–{1} arasında olmalıdır.",
+ "Bu fotoğraflar zaten kuyrukta.": "Bu fotolar artıq növbədədir.",
+ "Fotoğraf ekle": "Foto əlavə et",
+ "Fotoğrafları buraya sürükleyin": "Fotoları bura sürükləyin",
+ "veya aşağıdan Fotoğraf ekle": "və ya aşağıdakı Foto əlavə et düyməsindən istifadə edin",
+ "Kuyruğu temizle": "Növbəni təmizlə",
+ "Tümünü kaydet": "Hamısını saxla",
+ "Tümünü kaydet ({0})": "Hamısını saxla ({0})",
+ "Kaydediliyor {0}/{1}": "Saxlanılır {0}/{1}",
+ "Kaydedildi: {0} fotoğraf → {1}": "Saxlanıldı: {0} foto → {1}",
+ "{0} fotoğraf eklendi.": "{0} foto əlavə edildi.",
+ "{0} fotoğraf eklendi, {1} dosya görsel olmadığı için atlandı.": "{0} foto əlavə edildi, {1} fayl şəkil olmadığı üçün ötürüldü.",
+ "{0} fotoğraf kaydedildi, {1} fotoğrafta hata var.": "{0} foto saxlanıldı, {1} fotoda xəta var.",
+ "İptal edildi. {0} fotoğraf kaydedildi.": "Ləğv edildi. {0} foto saxlanıldı.",
+ "Çıktı ayarları": "Çıxış parametrləri",
+ "Çıktı klasörünü seç": "Çıxış qovluğunu seç",
+ "İşlemi iptal et": "Əməliyyatı ləğv et",
+ "İşleniyor": "Emal olunur"
 }

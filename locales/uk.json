@@ -705,5 +705,21 @@
   "Kaydedilemedi: {0}": "Не вдалося зберегти: {0}",
   "Kaydedildi: {0}": "Збережено: {0}",
   "Ölçü {0}–{1} piksel arasında olmalı.": "Розмір має бути від {0} до {1} пікселів.",
-  "Renk sayısı {0}–{1} arasında olmalı.": "Кількість кольорів має бути від {0} до {1}."
+  "Renk sayısı {0}–{1} arasında olmalı.": "Кількість кольорів має бути від {0} до {1}.",
+  "Bu fotoğraflar zaten kuyrukta.": "Ці фото вже є в черзі.",
+  "Fotoğraf ekle": "Додати фото",
+  "Fotoğrafları buraya sürükleyin": "Перетягніть фото сюди",
+  "veya aşağıdan Fotoğraf ekle": "або скористайтеся кнопкою «Додати фото» нижче",
+  "Kuyruğu temizle": "Очистити чергу",
+  "Tümünü kaydet": "Зберегти все",
+  "Tümünü kaydet ({0})": "Зберегти все ({0})",
+  "Kaydediliyor {0}/{1}": "Збереження {0}/{1}",
+  "Kaydedildi: {0} fotoğraf → {1}": "Збережено: {0} фото → {1}",
+  "{0} fotoğraf eklendi.": "Додано фото: {0}.",
+  "{0} fotoğraf eklendi, {1} dosya görsel olmadığı için atlandı.": "Додано фото: {0}, пропущено файлів, що не є зображеннями: {1}.",
+  "{0} fotoğraf kaydedildi, {1} fotoğrafta hata var.": "Збережено фото: {0}, з помилками: {1}.",
+  "İptal edildi. {0} fotoğraf kaydedildi.": "Скасовано. Збережено фото: {0}.",
+  "Çıktı klasörünü seç": "Вибрати папку експорту",
+  "İşlemi iptal et": "Скасувати операцію",
+  "İşleniyor": "Обробка"
 }

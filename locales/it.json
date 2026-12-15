@@ -703,5 +703,22 @@
   "Kaydedilemedi: {0}": "Impossibile salvare: {0}",
   "Kaydedildi: {0}": "Salvato: {0}",
   "Ölçü {0}–{1} piksel arasında olmalı.": "La dimensione deve essere tra {0} e {1} pixel.",
-  "Renk sayısı {0}–{1} arasında olmalı.": "Il numero di colori deve essere tra {0} e {1}."
+  "Renk sayısı {0}–{1} arasında olmalı.": "Il numero di colori deve essere tra {0} e {1}.",
+  "Bu fotoğraflar zaten kuyrukta.": "Queste foto sono già in coda.",
+  "Fotoğraf ekle": "Aggiungi foto",
+  "Fotoğrafları buraya sürükleyin": "Trascina qui le foto",
+  "veya aşağıdan Fotoğraf ekle": "oppure usa Aggiungi foto qui sotto",
+  "Kuyruğu temizle": "Svuota coda",
+  "Tümünü kaydet": "Salva tutto",
+  "Tümünü kaydet ({0})": "Salva tutto ({0})",
+  "Kaydediliyor {0}/{1}": "Salvataggio {0}/{1}",
+  "Kaydedildi: {0} fotoğraf → {1}": "Salvate: {0} foto → {1}",
+  "{0} fotoğraf eklendi.": "{0} foto aggiunte.",
+  "{0} fotoğraf eklendi, {1} dosya görsel olmadığı için atlandı.": "{0} foto aggiunte, {1} file saltati perché non sono immagini.",
+  "{0} fotoğraf kaydedildi, {1} fotoğrafta hata var.": "{0} foto salvate, {1} foto con errori.",
+  "İptal edildi. {0} fotoğraf kaydedildi.": "Annullato. {0} foto salvate.",
+  "Çıktı ayarları": "Impostazioni uscita",
+  "Çıktı klasörünü seç": "Scegli cartella di uscita",
+  "İşlemi iptal et": "Annulla l'operazione",
+  "İşleniyor": "Elaborazione"
 }

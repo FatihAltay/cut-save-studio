@@ -725,5 +725,22 @@
   "Kaydedilemedi: {0}": "تعذّر الحفظ: {0}",
   "Kaydedildi: {0}": "تم الحفظ: {0}",
   "Ölçü {0}–{1} piksel arasında olmalı.": "يجب أن يكون الحجم بين {0} و{1} بكسل.",
-  "Renk sayısı {0}–{1} arasında olmalı.": "يجب أن يكون عدد الألوان بين {0} و{1}."
+  "Renk sayısı {0}–{1} arasında olmalı.": "يجب أن يكون عدد الألوان بين {0} و{1}.",
+  "Bu fotoğraflar zaten kuyrukta.": "هذه الصور موجودة بالفعل في قائمة الانتظار.",
+  "Fotoğraf ekle": "إضافة صورة",
+  "Fotoğrafları buraya sürükleyin": "اسحب الصور إلى هنا",
+  "veya aşağıdan Fotoğraf ekle": "أو استخدم «إضافة صورة» أدناه",
+  "Kuyruğu temizle": "مسح قائمة الانتظار",
+  "Tümünü kaydet": "حفظ الكل",
+  "Tümünü kaydet ({0})": "حفظ الكل ({0})",
+  "Kaydediliyor {0}/{1}": "جار الحفظ {0}/{1}",
+  "Kaydedildi: {0} fotoğraf → {1}": "تم الحفظ: {0} صورة → {1}",
+  "{0} fotoğraf eklendi.": "تمت إضافة {0} صورة.",
+  "{0} fotoğraf eklendi, {1} dosya görsel olmadığı için atlandı.": "تمت إضافة {0} صورة، وتم تخطي {1} ملف لأنها ليست صورًا.",
+  "{0} fotoğraf kaydedildi, {1} fotoğrafta hata var.": "تم حفظ {0} صورة، وحدث خطأ في {1} صورة.",
+  "İptal edildi. {0} fotoğraf kaydedildi.": "تم الإلغاء. تم حفظ {0} صورة.",
+  "Çıktı ayarları": "إعدادات الإخراج",
+  "Çıktı klasörünü seç": "اختيار مجلد الإخراج",
+  "İşlemi iptal et": "إلغاء العملية",
+  "İşleniyor": "جار المعالجة"
 }

@@ -84,7 +84,7 @@ class WorkspaceType:
                 font=self.font(family,13 if widget in mono else size,weight)
                 if widget.cget('font') is not font:widget.configure(font=font)
             for child in widget.winfo_children():visit(child)
-        for root in (self.workspace.home,self.app.panel_convert,getattr(self.app,'convert_left',None),panel,self.app.panel_indir,self.workspace.execution_footer,self.app.sag_frame):
+        for root in (self.workspace.home,self.app.panel_convert,getattr(self.app,'convert_left',None),panel,self.app.panel_indir,self.workspace.execution_footer,self.app.sag_frame,*getattr(self.app,'workspace_extra_roots',())):
             if root is not None:visit(root)
 
     def ellipsis(self,text,width,font):

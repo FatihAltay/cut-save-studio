@@ -750,5 +750,22 @@
  "Kaydedilemedi: {0}": "Хараллыбата: {0}",
  "Kaydedildi: {0}": "Харайылынна: {0}",
  "Ölçü {0}–{1} piksel arasında olmalı.": "Кээмэй {0}–{1} пиксель икки ардыгар буолуохтаах.",
- "Renk sayısı {0}–{1} arasında olmalı.": "Өҥ ахсаана {0}–{1} икки ардыгар буолуохтаах."
+ "Renk sayısı {0}–{1} arasında olmalı.": "Өҥ ахсаана {0}–{1} икки ардыгар буолуохтаах.",
+ "Bu fotoğraflar zaten kuyrukta.": "Бу хаартыскалар уочаракка баар.",
+ "Fotoğraf ekle": "Хаартыска эбии",
+ "Fotoğrafları buraya sürükleyin": "Хаартыскалары манна соһуҥ",
+ "veya aşağıdan Fotoğraf ekle": "эбэтэр аллараттан Хаартыска эбии",
+ "Kuyruğu temizle": "Уочараты ыраастааһын",
+ "Tümünü kaydet": "Барытын харайыы",
+ "Tümünü kaydet ({0})": "Барытын харайыы ({0})",
+ "Kaydediliyor {0}/{1}": "Харайыллар {0}/{1}",
+ "Kaydedildi: {0} fotoğraf → {1}": "Харайылынна: {0} хаартыска → {1}",
+ "{0} fotoğraf eklendi.": "{0} хаартыска эбилиннэ.",
+ "{0} fotoğraf eklendi, {1} dosya görsel olmadığı için atlandı.": "{0} хаартыска эбилиннэ, {1} билэ ойуу буолбатах буолан көтүллүннэ.",
+ "{0} fotoğraf kaydedildi, {1} fotoğrafta hata var.": "{0} хаартыска харайылынна, {1} хаартыскаҕа алҕас баар.",
+ "İptal edildi. {0} fotoğraf kaydedildi.": "Көтүрүлүннэ. {0} хаартыска харайылынна.",
+ "Çıktı ayarları": "Түмүк туруоруулара",
+ "Çıktı klasörünü seç": "Түмүк папкатын талыы",
+ "İşlemi iptal et": "Үлэни көтүр",
+ "İşleniyor": "Оҥоһуллар"
 }
