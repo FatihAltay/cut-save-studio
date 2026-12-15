@@ -3,7 +3,7 @@
 **Ücretsiz, açık kaynak, reklamsız masaüstü video indirme, kesme ve dönüştürme uygulaması.**
 *Free, open-source, ad-free desktop app to download, cut and convert videos.* ([English below](#english))
 
-**[⬇ İndir / Download (Windows)](../../releases/tag/v0.3.0-beta.4)** · Hesap yok · Reklam yok · Telemetri yok · 32 dil
+**[⬇ İndir / Download (Windows)](../../releases/tag/v0.3.0-beta.5)** · Hesap yok · Reklam yok · Telemetri yok · 32 dil
 
 ![Kesit modu: önizleme, hızlı göz atma şeridi ve kesit aralığı](docs/screenshots/cuts.png)
 
@@ -41,6 +41,11 @@ abonelik veya sunucu yoktur.
   fotoğraf gönderileri ile doğrudan görsel bağlantıları indirilebilir. Görsel
   dönüştürmede, kapak görselinde ve fotoğraf indirmede isteğe bağlı pixel art
   kopyası: 0–10 düzey, renk sayısı, paletler, kaydırmalı önce/sonra önizleme.
+- **Piksel Art sekmesi (oyun için):** fotoğrafı oyunda kullanılacak, tam istenen
+  ölçüde küçük bir PNG'ye çevirir (16×16, 32×32, 48×64 karakter, 96×96 portre,
+  640×360 ekran ya da özel ölçü). Arka planı silme, 8–64 renk, isteğe bağlı
+  dither ve 1 piksel dış çizgi; nesne alta ortalanır, boşluk şeffaf kalır,
+  yarı saydam piksel olmaz. Önizleme oyundaki gibi 3× ve keskin.
 - **Puzzle çıktısı:** fotoğrafın üzerine gerçek yapboz kesim çizgileri; 12'den 500'e
   parça sayısı, açık/koyu çizgi, yeni şekil. İstersen 3D yazıcı için STL dosyası
   da (boyut, kalınlık, parça boşluğu seçilebilir).
@@ -63,12 +68,16 @@ abonelik veya sunucu yoktur.
 
 ![Pixel art düzeyleri: orijinal, 1, 2, 3 ve 5. düzey](docs/screenshots/pixel-art-levels.png)
 
+![Piksel Art sekmesi: arka planı uygulama içinde silinmiş kedi, 128×128 oyun görseli, oyundaki gibi 3× önizleme](docs/screenshots/pixel-art-tab.png)
+
+![Soldan sağa: orijinal fotoğraf, uygulamanın "Arka planı sil" seçeneğiyle şeffaf hâli, 64×64, 96×96 ve 128×128 pixel art](docs/screenshots/pixel-art-tab-steps.png)
+
 ![Puzzle çıktısı: solda orijinal, sağda 24 parçalık kabartma yapboz çizgileri](docs/screenshots/puzzle.png)
 
 ## İndirme
 
 Kurulum dosyası ve kurulum gerektirmeyen taşınabilir (portable) zip
-[Releases](../../releases/tag/v0.3.0-beta.4) sayfasındadır.
+[Releases](../../releases/tag/v0.3.0-beta.5) sayfasındadır.
 
 - **Sistem:** Windows 10 / 11, 64 bit (Windows 11'de denendi).
 - Ücretsiz kod imzalama başvurusu kabul edilene kadar Windows "bilgisayarınızı
@@ -121,7 +130,7 @@ Ekran görüntülerindeki örnek video: *Big Buck Bunny*, © Blender Foundation,
 
 ## English
 
-**[⬇ Download for Windows](../../releases/tag/v0.3.0-beta.4)** (installer or portable zip,
+**[⬇ Download for Windows](../../releases/tag/v0.3.0-beta.5)** (installer or portable zip,
 Windows 10 / 11, 64-bit) · No account · No ads · No telemetry · 32 languages
 
 Cut Save Studio downloads videos from a link, keeps only the parts you choose
@@ -136,13 +145,18 @@ auto-translated captions),
 channel/playlist downloads with per-item selection, local file conversion,
 animated GIF/WebP and vertical 9:16 outputs, optional GPU encoding, photo
 posts (Instagram, X, Reddit, direct images), an optional pixel art copy with a
-0-10 level and a before/after preview, puzzle output (jigsaw cut lines, 12-500
+0-10 level and a before/after preview, a Pixel Art tab that turns a photo into a
+game-ready PNG at an exact size (16×16 to 640×360 or custom; background removal,
+8-64 colours, optional dither and 1 px outline, bottom-centred, no semi-transparent
+pixels, crisp 3× preview), puzzle output (jigsaw cut lines, 12-500
 pieces, optional 3D-printer STL), a rule-based batch conversion queue
 (all photos to GIF except these, some also to JPEG, separate output folders), a
 self-updating, checksum verified yt-dlp component (an unrecognised link first
 refreshes the site list and retries, then says clearly if the site is not
 supported), and an interface in 32 languages, including Japanese (Modern
 interface) and 20 Turkic languages.
+
+![Pixel Art tab: background removed inside the app, a 128×128 game sprite with the in-game 3× preview](docs/screenshots/pixel-art-tab-en.png)
 
 The installer is not code-signed yet, so Windows may show a SmartScreen
 warning: *More info → Run anyway*.

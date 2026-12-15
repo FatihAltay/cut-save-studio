@@ -18,6 +18,8 @@ def create_app(studio=None):
         install_repaint(app)
         from modern_split_scroll import install as install_split_scroll
         install_split_scroll(app)
+        from modern_pixel_studio import install as install_pixel_studio
+        install_pixel_studio(app)
     except Exception:
         app.destroy()
         raise

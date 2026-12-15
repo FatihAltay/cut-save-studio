@@ -404,7 +404,8 @@ class ConvertPixelArt(PixelArtSection):
 
     def make_preview(self,frame):
         # The left column under the source is empty: a larger preview lives there.
-        holder=ctk.CTkFrame(self.app.panel_convert,fg_color='transparent')
+        # Child of the left column outside the scrolled page when it exists.
+        holder=ctk.CTkFrame(getattr(self.app,'convert_left',None) or self.app.panel_convert,fg_color='transparent')
         # Same heading style as 'Kaynak' above it.
         ctk.CTkLabel(holder,text='Önizleme',anchor='w',font=ctk.CTkFont(size=18,weight='bold')).pack(fill='x',pady=(0,12))
         self.preview=BeforeAfter(holder,'Önizleme için bir görsel seçin.',box=(480,280),tall=360)

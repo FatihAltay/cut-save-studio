@@ -142,6 +142,8 @@ class WorkspaceColors:
         self.fix(self.app.panel_convert,fg_color=p['canvas'])
         self.app.panel_convert._workspace_background=p['canvas']
         visit(self.app.panel_convert)
+        # Convert's left column lives beside the scrolled page, not inside it.
+        if getattr(self.app,'convert_left',None) is not None:visit(self.app.convert_left)
         visit(self.app.public_url_panel)
         self.app.public_url_panel.surface.configure(background=p['media'])
         for marker in self.workspace.download_markers:
@@ -185,7 +187,9 @@ class WorkspaceColors:
             record.light.paint=paint
             record.light.theme_commands=lambda palette:[]
             paint(p)
-        if force:visit(self.app.panel_convert)
+        if force:
+            visit(self.app.panel_convert)
+            if getattr(self.app,'convert_left',None) is not None:visit(self.app.convert_left)
 
     def press(self,widget):
         if widget.cget('state')!='disabled':

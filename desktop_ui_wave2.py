@@ -158,7 +158,9 @@ class Wave2:
             if getattr(self, '_convert_pad', None) != pad:
                 self._convert_pad = pad
                 for widget in (ws.heading, ws.subheading, ws.columns, getattr(ws, 'home_link', None)):
-                    if widget is not None and widget.winfo_manager() == 'pack':
+                    # Only page widgets: a heading inside the fixed left column
+                    # already follows the columns' left edge.
+                    if widget is not None and widget.winfo_manager() == 'pack' and widget.master is convert:
                         widget.pack_configure(padx=pad)
         # The visible start page body (wave 3 replaces the original one).
         home_body = next((c for c in ws.home.winfo_children() if c.winfo_manager() == 'pack'), None)

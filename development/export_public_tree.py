@@ -28,6 +28,11 @@ EXCLUDE_FILES = {
     'classic_shared.py',
     'Cut_Save_Studio_Classic_Baslat.bat',
     'Demo_Audit_Classic.bat',
+    # Tests that also assert the private Classic edition never loads a Modern
+    # module; without classic_ui/ in the public tree they cannot run there.
+    'development/test_ctk_scaling_replay.py',
+    'development/test_split_scroll_coupling.py',
+    'development/test_window_monitor_fit.py',
     # Leftovers of the retired web service (container build and port setting).
     # web/*.py stays: it is the download and conversion engine Modern imports.
     '.dockerignore',

@@ -523,6 +523,9 @@ class ModernDownloaderStudio(ctk.CTk):
         super().destroy()
 
     def __init__(self):
+        # DPI change (300 % monitor): keep widget order/alignment when CTk re-lays out.
+        from ctk_scaling_replay import install as install_scaling_replay
+        install_scaling_replay()
         super().__init__()
         # Invisible until construction/layout settles (startup overlap glitch).
         from window_reveal import hide
@@ -534,6 +537,9 @@ class ModernDownloaderStudio(ctk.CTk):
         self.title(RawText(brand.PRODUCT_NAME))
         self.geometry("1300x880")
         self.minsize(1050, 720)
+        # 300 % monitor next to 100 % ones: keep the window on one monitor.
+        from window_monitor_fit import install as install_monitor_fit
+        install_monitor_fit(self)
         self.resizable(True, True)
         self.configure(fg_color=brand.BACKGROUND)
 
@@ -830,7 +836,11 @@ class ModernDownloaderStudio(ctk.CTk):
         ctk.CTkLabel(self.panel_convert, text=RawText(brand.PRODUCT_NAME), font=ctk.CTkFont(size=22, weight="bold"), text_color=brand.TEXT_PRIMARY).pack(pady=(18, 1), anchor="w", padx=20)
         ctk.brand_subtitle(self.panel_convert).pack(pady=(0, 14), anchor="w", padx=20)
 
-        self.frame_dosya_secim = ctk.CTkFrame(self.panel_convert, fg_color=brand.SURFACE, corner_radius=6)
+        # The file chooser belongs to the Convert page's left column, which
+        # lives outside the scrolled page (no doubled text while scrolling).
+        from modern_split_scroll import create_left_host
+        self.convert_left = create_left_host(self.panel_convert)
+        self.frame_dosya_secim = ctk.CTkFrame(self.convert_left or self.panel_convert, fg_color=brand.SURFACE, corner_radius=6)
         self.frame_dosya_secim.pack(fill="x", padx=20, pady=(0, 8))
         TextActionButton(self.frame_dosya_secim, text="Dönüştürülecek / Sıkıştırılacak Dosyayı Seç", height=34, font=ctk.CTkFont(size=11, weight="bold"), command=self.donusturulecek_dosya_sec).pack(fill="x", padx=10, pady=(10, 4))
         self.lbl_secilen_dosya_adi = ctk.CTkLabel(self.frame_dosya_secim, text="Henüz bir dosya seçilmedi", font=ctk.CTkFont(size=11), text_color=brand.TEXT_SECONDARY)

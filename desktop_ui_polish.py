@@ -135,6 +135,8 @@ class Polish:
     def roots(self):
         app = self.app
         roots = [self.ws.home, app.panel_convert, self.panel, self.ws.execution_footer]
+        if getattr(app, 'convert_left', None) is not None:
+            roots.append(app.convert_left)  # Convert's left column, beside the scrolled page
         drawer = getattr(app, 'settings_drawer', None)
         if drawer is not None:
             roots.append(drawer)
@@ -741,7 +743,8 @@ class Polish:
         # content, so sizing the content from it fed back (1 px ping-pong at
         # 125 %/150 % scaling kept the layout manager busy forever).
         try:
-            column = self.ws.columns.grid_bbox(column=int(self.ws.source.grid_info().get('column', 0)), row=0)
+            slot = getattr(self.ws, 'source_slot', self.ws.source)
+            column = self.ws.columns.grid_bbox(column=int(slot.grid_info().get('column', 0)), row=0)
             available = (column[2] - 20 * scaling) / scaling if column and column[2] > 0 else 0
         except (tk.TclError, ValueError):
             available = 0

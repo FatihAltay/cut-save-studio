@@ -14,7 +14,9 @@ def coverage(path):
     data=Path(path).read_bytes()
     u16=lambda p:struct.unpack_from('>H',data,p)[0]
     u32=lambda p:struct.unpack_from('>I',data,p)[0]
-    tables={data[p:p+4]:u32(p+8) for p in range(12,12+u16(4)*16,16)}
+    # A .ttc collection: read the first face; its table offsets are file-absolute.
+    base=u32(12) if data[:4]==b'ttcf' else 0
+    tables={data[p:p+4]:u32(p+8) for p in range(base+12,base+12+u16(base+4)*16,16)}
     cmap=tables[b'cmap'];found=set()
     for p in range(cmap+4,cmap+4+u16(cmap+2)*8,8):
         if u16(p) not in (0,3):continue
@@ -47,7 +49,8 @@ class WorkspaceType:
         for family in ('Source Sans 3','Source Code Pro'):
             if family not in families:raise RuntimeError('Font family unavailable: '+family)
         self.coverages={'Source Sans 3':coverage(FONT_ROOT/'SourceSans3-Regular.ttf')}
-        for family,file in (('Segoe UI','segoeui.ttf'),('Arial','arial.ttf'),('Tahoma','tahoma.ttf')):
+        # Yu Gothic UI: Windows' Japanese UI face (Modern-only Japanese interface).
+        for family,file in (('Segoe UI','segoeui.ttf'),('Arial','arial.ttf'),('Tahoma','tahoma.ttf'),('Yu Gothic UI','YuGothR.ttc')):
             path=Path('C:/Windows/Fonts')/file
             if family in families and path.exists():self.coverages[family]=coverage(path)
         self.missing=set()
@@ -81,7 +84,8 @@ class WorkspaceType:
                 font=self.font(family,13 if widget in mono else size,weight)
                 if widget.cget('font') is not font:widget.configure(font=font)
             for child in widget.winfo_children():visit(child)
-        for root in (self.workspace.home,self.app.panel_convert,panel,self.app.panel_indir,self.workspace.execution_footer,self.app.sag_frame):visit(root)
+        for root in (self.workspace.home,self.app.panel_convert,getattr(self.app,'convert_left',None),panel,self.app.panel_indir,self.workspace.execution_footer,self.app.sag_frame):
+            if root is not None:visit(root)
 
     def ellipsis(self,text,width,font):
         if font.measure(text)<=width:return text

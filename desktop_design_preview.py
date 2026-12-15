@@ -204,19 +204,40 @@ class Workspace:
         app=self.app;panel=app.panel_convert
         self.original_children=[w for w in panel.winfo_children() if w.winfo_manager()=='pack']
         for w in self.original_children:w.pack_forget()
-        self.home_link=ctk.CTkButton(panel,text='Başlangıç',width=110,height=30,fg_color='transparent',text_color=brand.TEXT_SECONDARY,command=lambda:app.sekme_degistir('home'))
-        self.home_link.pack(anchor='e',padx=24,pady=(0,0));accessible(self.home_link)
-        self.heading=label(panel,'Dosya dönüştür',26,padx=24,pady=(4,4))
-        self.subheading=label(panel,'Video · Audio · Photo',muted=True,padx=24,pady=(0,16))
+        # With the fixed left column (modern_split_scroll), the heading lives at
+        # its top too, so nothing on the left moves while the settings scroll;
+        # an empty strip of the same height keeps its place in the page.
+        left=getattr(app,'convert_left',None)
+        top,edge=panel,24
+        if left is not None:
+            self.header_box=ctk.CTkFrame(left,fg_color='transparent',corner_radius=0)
+            self.header_box.pack(fill='x')
+            self.header_spacer=tk.Frame(panel,width=1,height=1,bd=0,highlightthickness=0)
+            self.header_spacer.pack(fill='x')
+            top,edge=self.header_box,0
+        self.home_link=ctk.CTkButton(top,text='Başlangıç',width=110,height=30,fg_color='transparent',text_color=brand.TEXT_SECONDARY,command=lambda:app.sekme_degistir('home'))
+        self.home_link.pack(anchor='e',padx=edge,pady=(0,0));accessible(self.home_link)
+        self.heading=label(top,'Dosya dönüştür',26,padx=edge,pady=(4,4))
+        self.subheading=label(top,'Video · Audio · Photo',muted=True,padx=edge,pady=(0,16))
         self.columns=ctk.CTkFrame(panel,fg_color='transparent')
         self.columns.pack(fill='both',expand=True,padx=24,pady=(0,24))
         self.columns.grid_columnconfigure(0,weight=5,uniform='columns')
         self.columns.grid_columnconfigure(1,weight=4,uniform='columns')
-        self.source=ctk.CTkFrame(self.columns,fg_color='transparent',corner_radius=0)
+        # Left column: a frame outside the scrolled page when StudioPro made one
+        # (modern_split_scroll places it over an empty slot in this grid).
+        left=getattr(app,'convert_left',None)
+        if left is not None:
+            self.source=left
+            self.source_slot=tk.Frame(self.columns,width=1,height=1,bd=0,highlightthickness=0)
+            gap=int(round(20*self.columns._get_widget_scaling()))
+            self.source_slot.grid(row=0,column=0,sticky='new',padx=(0,gap))
+        else:
+            self.source=ctk.CTkFrame(self.columns,fg_color='transparent',corner_radius=0)
+            self.source_slot=self.source
+            self.source.grid(row=0,column=0,sticky='new',padx=(0,20))
         self.output=ctk.CTkFrame(self.columns,fg_color=brand.SURFACE,corner_radius=12)
         self.source._workspace_surface='canvas'
         self.output._workspace_surface='panel'
-        self.source.grid(row=0,column=0,sticky='new',padx=(0,20))
         self.output.grid(row=0,column=1,sticky='new')
         label(self.source,'Kaynak',18,padx=0,pady=(16,12))
         self.preview=ctk.CTkLabel(self.source,text='Dosyayı buraya sürükleyin',
@@ -345,7 +366,8 @@ class Workspace:
         key=(wide,rtl,round(logical/4))
         if getattr(self,'_layout_key',None)==key:return
         self._layout_key=key;self._layout_wide=wide
-        self.source.grid_configure(row=0,column=1 if rtl and wide else 0,columnspan=1 if wide else 2,padx=((20,0) if rtl else (0,20)) if wide else 0)
+        gap=int(round(20*self.columns._get_widget_scaling())) if self.source_slot is not self.source else 20
+        self.source_slot.grid_configure(row=0,column=1 if rtl and wide else 0,columnspan=1 if wide else 2,padx=((gap,0) if rtl else (0,gap)) if wide else 0)
         self.output.grid_configure(row=0 if wide else 1,column=(0 if rtl else 1) if wide else 0,columnspan=1 if wide else 2,pady=0 if wide else (20,0))
         width=max(240,int(event.width/(2 if wide else 1)/self.columns._get_widget_scaling())-60)
         for w in (self.app.lbl_secilen_dosya_adi,self.app.native_size_summary,self.app.conversion_source_settings.note):w.configure(wraplength=width)
@@ -382,6 +404,10 @@ def install(app):
     if hasattr(app, 'design_workspace'):
         return app.design_workspace
     app.design_workspace=Workspace(app)
+    # The Convert left column is outside the page and only shows once placed:
+    # every path that builds this layout places it (not only desktop_app).
+    from modern_split_scroll import install as install_split_scroll
+    install_split_scroll(app)
     from desktop_ui_polish import install as install_polish
     install_polish(app)
     return app.design_workspace
