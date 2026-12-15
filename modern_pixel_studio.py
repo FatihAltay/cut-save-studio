@@ -67,7 +67,27 @@ class RailButton(tk.Canvas):
         self.bind('<Return>', lambda e: self.command()); self.bind('<space>', lambda e: self.command())
         self.bind('<Enter>', lambda e: self.set_hover(True)); self.bind('<Leave>', lambda e: self.set_hover(False))
         self.bind('<FocusIn>', lambda e: self.draw(True)); self.bind('<FocusOut>', lambda e: self.draw(True))
+        # A plain Canvas is not rescaled by CustomTkinter: follow the monitor
+        # scale like the CTkButtons beside it, or the icon stays 100 % sized
+        # and slides to the right edge of the wider rail on a 300 % monitor.
+        self._scaling_callback = self.set_scaling
+        customtkinter.ScalingTracker.add_widget(self._scaling_callback, self)
         self.after(60, self.tick)
+
+    def set_scaling(self, widget_scaling, window_scaling=None):
+        if abs(widget_scaling - self.scale) < 1e-6:
+            return
+        self.scale = widget_scaling
+        try:
+            self.configure(width=round(48 * widget_scaling), height=round(44 * widget_scaling))
+        except tk.TclError:
+            return
+        self.draw(True)
+
+    def destroy(self):
+        import customtkinter
+        customtkinter.ScalingTracker.remove_widget(self._scaling_callback, self)
+        super().destroy()
 
     def colors(self):
         rail = self.app.nav_frame
