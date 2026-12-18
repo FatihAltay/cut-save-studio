@@ -767,5 +767,18 @@
  "Çıktı ayarları": "Түңнел тургузуглары",
  "Çıktı klasörünü seç": "Түңнел папказын шилип ал",
  "İşlemi iptal et": "Ажылды соксат",
- "İşleniyor": "Кылдынып тур"
+ "İşleniyor": "Кылдынып тур",
+ "Desteklenen siteler": "Ажыглап болур сайттар",
+ "Site ara": "Сайт диле",
+ "Popüler": "Нептереңгей",
+ "Diğer siteler": "Өске сайттар",
+ "Sonuç yok": "Түңнел чок",
+ "Logolar sahiplerinin ticari markalarıdır. Simgeler: Simple Icons (CC0).": "Логотиптер ээлериниң бараан демдектери болур. Иконкалар: Simple Icons (CC0).",
+ "{0} indiriliyor…": "{0} дүжүрүп ап турар…",
+ "İndiriliyor…": "Дүжүрүп ап турар…",
+ "Dönüştürme yapılıyor…": "Өскертип турар…",
+ "~{0} sn kaldı": "~{0} сек артты",
+ "~{0} dk {1} sn kaldı": "~{0} мин {1} сек артты",
+ "~{0} dk kaldı": "~{0} мин артты",
+ "~{0} sa {1} dk kaldı": "~{0} шак {1} мин артты"
 }

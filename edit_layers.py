@@ -67,13 +67,13 @@ class Layers:
             if not isinstance(m.link_id,str) or len(m.link_id)>64:raise ValueError('audio_link_invalid')
             if any(not math.isfinite(n) for n in (m.gain_db,m.fade_in,m.fade_out)) or not -60<=m.gain_db<=0 or min(m.fade_in,m.fade_out)<0 or m.fade_in+m.fade_out>m.duration:raise ValueError('layers_audio_invalid')
 
-def inputs(layers,command,index):
+def inputs(layers,command,index,threads=2):
     indices={}
     for key,item in layers.items():
         if item:
             indices[key]=index;index+=1
             if key=='visual' and item.photo:command+=['-loop','1','-framerate','30']
-            command+=['-threads','2','-protocol_whitelist','file,pipe','-i',item.path]
+            command+=['-threads',str(threads),'-protocol_whitelist','file,pipe','-i',item.path]
     return indices
 
 def filters(layers,indices,width,height,duration,include_audio,pixel_format):

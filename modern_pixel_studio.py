@@ -61,9 +61,9 @@ def pin_inner(widget, background, foreground=None):
 class RailButton(tk.Canvas):
     """Rail entry drawn as crisp rectangles in the rail's own current colours."""
 
-    def __init__(self, master, app, command):
+    def __init__(self, master, app, command, icon=None):
         import customtkinter
-        self.app = app; self.command = command
+        self.app = app; self.command = command; self.icon = icon or ICON
         self.scale = customtkinter.ScalingTracker.get_widget_scaling(master)
         w, h = round(48 * self.scale), round(44 * self.scale)
         super().__init__(master, width=w, height=h, highlightthickness=0, bd=0, takefocus=1, cursor='hand2')
@@ -127,9 +127,9 @@ class RailButton(tk.Canvas):
         self.delete('all')
         cell = max(2, round(3 * self.scale))
         w, h = int(self.cget('width')), int(self.cget('height'))
-        x0 = w - round(24 * self.scale) - (len(ICON[0]) * cell) // 2
-        y0 = (h - len(ICON) * cell) // 2
-        for row, line in enumerate(ICON):
+        x0 = w - round(24 * self.scale) - (len(self.icon[0]) * cell) // 2
+        y0 = (h - len(self.icon) * cell) // 2
+        for row, line in enumerate(self.icon):
             for col, mark in enumerate(line):
                 if mark == 'X':
                     x, y = x0 + col * cell, y0 + row * cell

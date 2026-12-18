@@ -767,5 +767,18 @@
  "Çıktı ayarları": "Результат ӗнерлевӗсем",
  "Çıktı klasörünü seç": "Результат папкине суйла",
  "İşlemi iptal et": "Ӗҫе пӑрахӑҫла",
- "İşleniyor": "Ӗҫлетпӗр"
+ "İşleniyor": "Ӗҫлетпӗр",
+ "Desteklenen siteler": "Ӗҫлекен сайтсем",
+ "Site ara": "Сайт шыра",
+ "Popüler": "Популярлӑ",
+ "Diğer siteler": "Ытти сайтсем",
+ "Sonuç yok": "Нимӗн те тупӑнмарӗ",
+ "Logolar sahiplerinin ticari markalarıdır. Simgeler: Simple Icons (CC0).": "Логотипсем — вӗсен хуҫисен тавар паллисем. Иконкӑсем: Simple Icons (CC0).",
+ "{0} indiriliyor…": "{0} тиенет…",
+ "İndiriliyor…": "Тиенет…",
+ "Dönüştürme yapılıyor…": "Улӑштарни пырать…",
+ "~{0} sn kaldı": "~{0} ҫек юлчӗ",
+ "~{0} dk {1} sn kaldı": "~{0} мин {1} ҫек юлчӗ",
+ "~{0} dk kaldı": "~{0} мин юлчӗ",
+ "~{0} sa {1} dk kaldı": "~{0} сех {1} мин юлчӗ"
 }

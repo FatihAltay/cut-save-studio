@@ -140,6 +140,46 @@ def bundled_solver():
         return None
 
 
+def prepared(zip_path, sha256):
+    """Extracted, byte-compiled copy of a verified update zip, or None.
+
+    Importing yt-dlp straight from the release zip compiles every module again
+    on each worker start: 2.5-4 s on every inspect, download and preview
+    (measured 18 Dec 2026: inspect 5.3-7.0 s with the zip, 2.7-2.9 s bundled).
+    The copy is made once and then imports from cached bytecode. It belongs to
+    the zip's verified SHA-256 (marker file); anything unexpected falls back to
+    the zip itself.
+    """
+    import compileall, shutil, zipfile
+    if not sha256 or len(str(sha256)) != 64:
+        return None
+    root = folder(); target = root / ('compiled-' + str(sha256)[:16])
+    try:
+        if (target / '.source-sha256').read_text(encoding='ascii').strip() == sha256:
+            return target
+    except OSError:
+        pass
+    temp = None
+    try:
+        temp = Path(tempfile.mkdtemp(dir=root, prefix='.compiled-'))
+        with zipfile.ZipFile(zip_path) as archive:
+            for member in archive.infolist():
+                parts = Path(member.filename).parts
+                if member.filename.startswith(('/', '\\')) or '..' in parts or ':' in member.filename:
+                    raise ValueError('component_unsafe_member')
+            archive.extractall(temp)
+        compileall.compile_dir(str(temp), quiet=1)
+        (temp / '.source-sha256').write_text(sha256, encoding='ascii')
+        if target.exists():
+            shutil.rmtree(target, ignore_errors=True)
+        os.replace(temp, target)
+        return target
+    except Exception:
+        if temp is not None:
+            shutil.rmtree(temp, ignore_errors=True)
+        return None
+
+
 def _install_hooks(zip_path, solver_path=None):
     if solver_path:
         sys.meta_path.insert(0, _SolverFinder(solver_path))
@@ -188,7 +228,7 @@ def apply():
     if solver is False or (solver is None and needed and (bundled_solver() or '').split('.')[:2] != needed.split('.')[:2]):
         # The update needs a solver package we do not have: keep YouTube working with the bundled pair.
         return bundled_version()
-    _install_hooks(selected[0], solver)
+    _install_hooks(prepared(selected[0], read_state().get('sha256')) or selected[0], solver)
     return selected[1]
 
 
@@ -308,6 +348,13 @@ def install(info=None, *, run=subprocess.run):
     for old in [*root.glob('yt-dlp-*.zip'), *root.glob('yt_dlp_ejs-*.whl')]:
         if old.name not in keep:
             old.unlink(missing_ok=True)
+    # Compile now, so even the first link after an update starts fast.
+    prepared(target, expected)
+    import shutil
+    current = {'compiled-' + str(expected)[:16], 'compiled-' + str(previous.get('sha256') or '')[:16]}
+    for old in root.glob('compiled-*'):
+        if old.name not in current:
+            shutil.rmtree(old, ignore_errors=True)
     return state
 
 

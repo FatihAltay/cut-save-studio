@@ -767,5 +767,18 @@
  "Çıktı ayarları": "Шығыс баптаулары",
  "Çıktı klasörünü seç": "Шығыс қалтасын таңдау",
  "İşlemi iptal et": "Әрекетті болдырмау",
- "İşleniyor": "Өңделуде"
+ "İşleniyor": "Өңделуде",
+ "Desteklenen siteler": "Қолдау көрсетілетін сайттар",
+ "Site ara": "Сайт іздеу",
+ "Popüler": "Танымал",
+ "Diğer siteler": "Басқа сайттар",
+ "Sonuç yok": "Нәтиже жоқ",
+ "Logolar sahiplerinin ticari markalarıdır. Simgeler: Simple Icons (CC0).": "Логотиптер өз иелерінің тауар белгілері болып табылады. Белгішелер: Simple Icons (CC0).",
+ "{0} indiriliyor…": "{0} жүктелуде…",
+ "İndiriliyor…": "Жүктелуде…",
+ "Dönüştürme yapılıyor…": "Түрлендіру…",
+ "~{0} sn kaldı": "~{0} сек қалды",
+ "~{0} dk {1} sn kaldı": "~{0} мин {1} сек қалды",
+ "~{0} dk kaldı": "~{0} мин қалды",
+ "~{0} sa {1} dk kaldı": "~{0} сағ {1} мин қалды"
 }

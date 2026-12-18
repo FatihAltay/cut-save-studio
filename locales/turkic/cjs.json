@@ -767,5 +767,18 @@
  "Çıktı ayarları": "Шығыш настройкалары",
  "Çıktı klasörünü seç": "Шығыш папказын талда",
  "İşlemi iptal et": "Ишти чоқ қыл",
- "İşleniyor": "Иштелче"
+ "İşleniyor": "Иштелче",
+ "Desteklenen siteler": "Чарапчатқан сайттар",
+ "Site ara": "Сайт тиле",
+ "Popüler": "Популярнай",
+ "Diğer siteler": "Пашқа сайттар",
+ "Sonuç yok": "Результат чоқ",
+ "Logolar sahiplerinin ticari markalarıdır. Simgeler: Simple Icons (CC0).": "Логотиптер ээлериниң товарнай знактары. Иконкалар: Simple Icons (CC0).",
+ "{0} indiriliyor…": "{0} чӱктелчи…",
+ "İndiriliyor…": "Чӱктелчи…",
+ "Dönüştürme yapılıyor…": "Алыстырылчи…",
+ "~{0} sn kaldı": "~{0} сек қалды",
+ "~{0} dk {1} sn kaldı": "~{0} мин {1} сек қалды",
+ "~{0} dk kaldı": "~{0} мин қалды",
+ "~{0} sa {1} dk kaldı": "~{0} ч {1} мин қалды"
 }

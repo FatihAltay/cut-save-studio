@@ -57,7 +57,9 @@ class SharedValidation(unittest.TestCase):
                 path=job['folder']/'source.mkv';path.write_bytes(b'fixture')
                 job.update(result_path=path,metadata={'selected_format_id':'137'})
             try:
-                with patch.object(session,'key',return_value=('137',)),patch('desktop_url_session.action',side_effect=action) as run:
+                # prepare() reaches the worker through transient_retry, which
+                # calls web.download_api.action; patch that, not the old import.
+                with patch.object(session,'key',return_value=('137',)),patch('web.download_api.action',side_effect=action) as run:
                     session.prepare(values);session.prepare(chosen);session.prepare(chosen)
                     self.assertEqual(run.call_count,2)
                     self.assertEqual(run.call_args.kwargs['preferred_container'],'MP4')

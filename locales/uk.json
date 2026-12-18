@@ -721,5 +721,18 @@
   "İptal edildi. {0} fotoğraf kaydedildi.": "Скасовано. Збережено фото: {0}.",
   "Çıktı klasörünü seç": "Вибрати папку експорту",
   "İşlemi iptal et": "Скасувати операцію",
-  "İşleniyor": "Обробка"
+  "İşleniyor": "Обробка",
+  "Desteklenen siteler": "Підтримувані сайти",
+  "Site ara": "Пошук сайтів",
+  "Popüler": "Популярні",
+  "Diğer siteler": "Інші сайти",
+  "Sonuç yok": "Немає результатів",
+  "Logolar sahiplerinin ticari markalarıdır. Simgeler: Simple Icons (CC0).": "Логотипи є торговельними марками їхніх власників. Значки: Simple Icons (CC0).",
+  "{0} indiriliyor…": "Завантаження {0}…",
+  "İndiriliyor…": "Завантаження…",
+  "Dönüştürme yapılıyor…": "Перетворення…",
+  "~{0} sn kaldı": "залишилось ~{0} с",
+  "~{0} dk {1} sn kaldı": "залишилось ~{0} хв {1} с",
+  "~{0} dk kaldı": "залишилось ~{0} хв",
+  "~{0} sa {1} dk kaldı": "залишилось ~{0} год {1} хв"
 }

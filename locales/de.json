@@ -720,5 +720,18 @@
   "Çıktı ayarları": "Ausgabeeinstellungen",
   "Çıktı klasörünü seç": "Ausgabeordner wählen",
   "İşlemi iptal et": "Vorgang abbrechen",
-  "İşleniyor": "Wird verarbeitet"
+  "İşleniyor": "Wird verarbeitet",
+  "Desteklenen siteler": "Unterstützte Websites",
+  "Site ara": "Website suchen",
+  "Popüler": "Beliebt",
+  "Diğer siteler": "Weitere Websites",
+  "Sonuç yok": "Keine Ergebnisse",
+  "Logolar sahiplerinin ticari markalarıdır. Simgeler: Simple Icons (CC0).": "Logos sind Marken ihrer jeweiligen Inhaber. Symbole: Simple Icons (CC0).",
+  "{0} indiriliyor…": "{0} wird heruntergeladen…",
+  "İndiriliyor…": "Wird heruntergeladen…",
+  "Dönüştürme yapılıyor…": "Wird konvertiert…",
+  "~{0} sn kaldı": "noch ~{0} Sek.",
+  "~{0} dk {1} sn kaldı": "noch ~{0} Min. {1} Sek.",
+  "~{0} dk kaldı": "noch ~{0} Min.",
+  "~{0} sa {1} dk kaldı": "noch ~{0} Std. {1} Min."
 }

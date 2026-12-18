@@ -27,8 +27,13 @@ def finish(job,owner,path,spec):
     # One entry per owned worker, never global/account-shared. Hash contents,
     # not just pathname/mtime: uncertain identity always uses the safe path.
     stat=path.stat()
-    with path.open('rb') as stream:
-        digest=hashlib.file_digest(stream,'sha256').hexdigest()
+    if getattr(owner,'quick_verify',False):
+        # Desktop: the file identity cache re-reads any changed file.
+        from file_hash_cache import sha256
+        digest=sha256(path)
+    else:
+        with path.open('rb') as stream:
+            digest=hashlib.file_digest(stream,'sha256').hexdigest()
     if owner.cancelled.is_set():raise RenderCancelled()
     after=path.stat()
     if (stat.st_size,stat.st_mtime_ns)!=(after.st_size,after.st_mtime_ns):raise ValueError('download_source_changed')
@@ -54,9 +59,17 @@ def finish(job,owner,path,spec):
     def codec(requested,kind,actual,mapping):
         return requested if requested!='Auto' else next((n for n in available[kind] if mapping[n][1]==actual),available[kind][0])
     vc=codec(spec.video_codec,'video',metadata['video_codec'],VIDEO);ac=codec(spec.audio_codec,'audio',metadata['audio_codec'],AUDIO)
+    # Desktop: an AV1 source (4K) with the codec on Auto becomes a codec this
+    # computer can play when it cannot play AV1 (H.264 in MP4/MOV/MKV, VP9 in WebM).
+    playable_codec=None
+    if spec.video_codec=='Auto' and metadata['video_codec']=='av1' and getattr(owner,'quick_verify',False):
+        from web.download_api import av1_playable
+        if not av1_playable():
+            playable_codec=next((n for n in available['video'] if VIDEO[n][1]!='av1'),None)
+            if playable_codec:vc=playable_codec
     compatible=metadata['video_codec'] in [VIDEO[n][1] for n in CONTAINERS[container][1]] and (not metadata['has_audio'] or metadata['audio_codec'] in [AUDIO[n][1] for n in CONTAINERS[container][2]])
     whole_audio=getattr(spec,'whole_audio',None)
-    if not spec.time_cuts and not (whole_audio and whole_audio.enabled) and spec.video_codec==spec.audio_codec=='Auto' and (spec.container=='Auto' or compatible):
+    if not playable_codec and not spec.time_cuts and not (whole_audio and whole_audio.enabled) and spec.video_codec==spec.audio_codec=='Auto' and (spec.container=='Auto' or compatible):
         output=path
         if spec.container!='Auto':
             output=job['folder']/('result.'+container.lower())
@@ -66,6 +79,15 @@ def finish(job,owner,path,spec):
             if remux.returncode:raise ValueError('download_remux_failed')
         method='copy' if output==path else 'remux'
         resolved=[]
+        outputs=[(output,[])];expected=None
+    elif getattr(owner,'quick_verify',False) and not spec.time_cuts and not (whole_audio and whole_audio.enabled):
+        # Desktop whole-video conversion (e.g. 4K AV1 -> H.264): one FFmpeg pass,
+        # no frame index (that alone took 6-8 min for 10-minute 4K60).
+        from web.direct_transcode import transcode
+        job.update(stage='render',progress=0.0);t=time.perf_counter()
+        output=transcode(path,job['folder'],container,vc,ac,metadata,owner,lambda p:job.update(progress=p,updated=time.time()))
+        timings['render']=time.perf_counter()-t
+        method='transcode';resolved=[]
         outputs=[(output,[])];expected=None
     else:
         job.update(stage='exact-index');t=time.perf_counter()
@@ -124,7 +146,7 @@ def finish(job,owner,path,spec):
             # The shared renderer already counted frames and fully decoded this
             # newly published output. Reuse only this invocation's verified data.
             meta=verified_outputs[output]
-        elif method in ('copy','remux') and getattr(owner,'quick_verify',False):
+        elif method in ('copy','remux','transcode') and getattr(owner,'quick_verify',False):
             # Desktop stream copy: same packets as the probed source; a container
             # probe is enough (no frame count is expected on this path).
             meta=probe(output,owner)

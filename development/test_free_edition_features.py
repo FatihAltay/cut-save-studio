@@ -99,7 +99,7 @@ class Hardware(unittest.TestCase):
                    '-x264-params', 'fps=30/1:force-cfr=0', '-c:a', 'aac', 'out.mp4']
         with patch.object(hw, 'enabled', return_value=True), patch.object(hw, 'available', return_value={'H.264': 'h264_nvenc'}):
             out = hw.apply(command, 'H.264')
-        self.assertEqual(out, ['ffmpeg', '-i', 'x', '-c:v', 'h264_nvenc', '-threads', '2', '-b:v', '4000k', '-preset', 'p5',
+        self.assertEqual(out, ['ffmpeg', '-i', 'x', '-c:v', 'h264_nvenc', '-threads', '2', '-b:v', '4000k', '-preset', 'p2',
                                '-c:a', 'aac', 'out.mp4'])
         with patch.object(hw, 'enabled', return_value=False):
             self.assertEqual(hw.apply(command, 'H.264'), command)
@@ -184,9 +184,9 @@ class ParallelFetch(unittest.TestCase):
                 fetch(ydl.urlopen, url, {}, folder / 'b.mp4')
             self.assertFalse((folder / 'b.mp4').exists() or (folder / 'b.mp4.part').exists())
         server.shutdown()
-        # YouTube uses parallel ranges again (re-measured 18 Dec 2026: 14.9 s vs 17.2 s).
-        self.assertEqual(workers_for('https://rr1---sn-abc.googlevideo.com/videoplayback?x'), 4)
-        self.assertEqual(workers_for('https://cdn.example.com/v.mp4'), 4)
+        # YouTube uses 8 parallel ranges (4K fetch 19.5 s with 8, 24.9 s with 4; 18 Dec 2026).
+        self.assertEqual(workers_for('https://rr1---sn-abc.googlevideo.com/videoplayback?x'), 8)
+        self.assertEqual(workers_for('https://cdn.example.com/v.mp4'), 8)
 
 
 class QueueVariants(unittest.TestCase):

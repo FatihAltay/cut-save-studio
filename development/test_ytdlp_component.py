@@ -55,7 +55,8 @@ probe = subprocess.run([sys.executable, '-c', 'import sys;sys.path.insert(0,r"%s
                         'import ytdlp_component as c;v=c.apply();import yt_dlp;from yt_dlp.version import __version__ as x;'
                         'print(v,x,yt_dlp.__file__)' % (R, tmp)], capture_output=True, text=True, check=True)
 version, loaded, where = probe.stdout.split(maxsplit=2)
-assert version == loaded == FAKE and '.zip' in where, probe.stdout
+# The verified zip is imported from its byte-compiled copy (compiled-<sha>), see test_ytdlp_compiled.
+assert version == loaded == FAKE and ('.zip' in where or 'compiled-' in where), probe.stdout
 
 # 4) tampering disables the update (falls back to bundled)
 zip_path = yc.active()[0]

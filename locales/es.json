@@ -720,5 +720,18 @@
   "Çıktı ayarları": "Ajustes de salida",
   "Çıktı klasörünü seç": "Elegir carpeta de salida",
   "İşlemi iptal et": "Cancelar la operación",
-  "İşleniyor": "Procesando"
+  "İşleniyor": "Procesando",
+  "Desteklenen siteler": "Sitios compatibles",
+  "Site ara": "Buscar sitios",
+  "Popüler": "Populares",
+  "Diğer siteler": "Otros sitios",
+  "Sonuç yok": "Sin resultados",
+  "Logolar sahiplerinin ticari markalarıdır. Simgeler: Simple Icons (CC0).": "Los logotipos son marcas comerciales de sus propietarios. Iconos: Simple Icons (CC0).",
+  "{0} indiriliyor…": "Descargando {0}…",
+  "İndiriliyor…": "Descargando…",
+  "Dönüştürme yapılıyor…": "Convirtiendo…",
+  "~{0} sn kaldı": "~{0} s restantes",
+  "~{0} dk {1} sn kaldı": "~{0} min {1} s restantes",
+  "~{0} dk kaldı": "~{0} min restantes",
+  "~{0} sa {1} dk kaldı": "~{0} h {1} min restantes"
 }

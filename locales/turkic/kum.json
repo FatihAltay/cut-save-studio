@@ -767,5 +767,18 @@
  "Çıktı ayarları": "Чыгъыш тюзлевлер",
  "Çıktı klasörünü seç": "Чыгъыш папканы сайла",
  "İşlemi iptal et": "Ишни токътат",
- "İşleniyor": "Ишлене"
+ "İşleniyor": "Ишлене",
+ "Desteklenen siteler": "Ярайгъан сайтлар",
+ "Site ara": "Сайт изле",
+ "Popüler": "Популяр",
+ "Diğer siteler": "Башгъа сайтлар",
+ "Sonuç yok": "Натижа ёкъ",
+ "Logolar sahiplerinin ticari markalarıdır. Simgeler: Simple Icons (CC0).": "Логотиплер оьз есилерини товар белгилеридир. Иконкалар: Simple Icons (CC0).",
+ "{0} indiriliyor…": "{0} юклене…",
+ "İndiriliyor…": "Юклене…",
+ "Dönüştürme yapılıyor…": "Алмашдырыла…",
+ "~{0} sn kaldı": "~{0} сек къалды",
+ "~{0} dk {1} sn kaldı": "~{0} мин {1} сек къалды",
+ "~{0} dk kaldı": "~{0} мин къалды",
+ "~{0} sa {1} dk kaldı": "~{0} сагь {1} мин къалды"
 }

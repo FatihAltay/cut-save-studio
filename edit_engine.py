@@ -15,11 +15,54 @@ AUDIO={'AAC':('aac','aac'),'Opus':('libopus','opus'),'FLAC':('flac','flac'),'PCM
        'Vorbis':('libvorbis','vorbis'),'PCM 16-bit':('pcm_s16le','pcm_s16le'),'ALAC':('alac','alac'),'AC3':('ac3','ac3')}
 LOSSLESS_AUDIO={'FLAC','PCM 16-bit','PCM Float 32-bit','ALAC'}
 FIXED_QUALITY_VIDEO={'ProRes HQ','FFV1','MJPEG'}
+FAST_4K_WIDTH=3000
+# Constant quality when no bitrate is chosen (encoder_arguments).
+CRF={'H.264':18,'H.265':22,'AV1':32}
+SVT_AV1_PRESET=10
+
+_encoder_cache={}
+def _encoders():
+    """Encoder names of the FFmpeg in use (read once per FFmpeg path)."""
+    path=media_engine('ffmpeg')
+    if path not in _encoder_cache:
+        p=subprocess.run([path,'-hide_banner','-encoders'],capture_output=True,text=True,creationflags=FLAGS)
+        if p.returncode:raise RuntimeError(p.stderr)
+        _encoder_cache[path]={line.split()[1] for line in p.stdout.splitlines() if re.match(r'^\s*[VAS][A-Z.]{5}\s+',line)}
+    return _encoder_cache[path]
+
+def video_encoder(codec):
+    """FFmpeg encoder for an output codec. AV1 uses SVT-AV1 when FFmpeg has it.
+
+    libaom-av1 (cpu-used 6) took 292 s for 10 s of 4K60, which made an AV1
+    cut from a 4K AV1 download (codec "Auto") the slowest export; SVT-AV1
+    preset 10 took 12.9 s at SSIM 0.9935 (libaom 0.9953), both at 8000k.
+    The bundled FFmpeg 9.0.2 has libsvtav1; libaom stays the fallback.
+    """
+    if codec=='AV1':
+        try:
+            if 'libsvtav1' in _encoders():return 'libsvtav1'
+        except (OSError,RuntimeError):pass
+    return VIDEO[codec][0]
 CONTAINERS={'MP4':('mp4',('H.264','H.265','AV1'),('AAC','MP3','ALAC','AC3')),
             'MKV':('matroska',('H.264','H.265','AV1','VP9','VP8','FFV1','MJPEG'),('AAC','Opus','FLAC','MP3','Vorbis','PCM 16-bit','PCM Float 32-bit','AC3')),
             'MOV':('mov',('H.264','H.265','ProRes HQ','MJPEG'),('AAC','PCM 16-bit','PCM Float 32-bit','ALAC')),
             'WebM':('webm',('VP9','AV1','VP8'),('Opus','Vorbis'))}
 FLAGS=0x08000000 if os.name=='nt' else 0
+
+def render_threads(inputs=1):
+    """(decoder threads per input, encoder threads, filter threads) for one render.
+
+    Renders were pinned to two threads, a limit kept from the hosted service:
+    on a 28-thread desktop a 1080p60 H.264 export ran about six times slower
+    than the same FFmpeg left alone. 0 lets FFmpeg use every core. Decoders
+    are capped because each one holds a frame per thread in memory and a
+    timeline may open many sources. SCS_RENDER_THREADS=<n> restores a fixed
+    limit (2 is the old behaviour).
+    """
+    fixed=os.environ.get('SCS_RENDER_THREADS','').strip()
+    if fixed.isdigit() and int(fixed)>0:return int(fixed),int(fixed),1
+    cores=os.cpu_count() or 2
+    return max(2,min(8,cores//max(1,inputs))),0,0
 
 def audio_bitrates(codec):
     return (0,96,128,192,256,320) if codec=='AC3' else (0,48,96,128,192,256,320)
@@ -32,6 +75,45 @@ def quality_arguments(codec):
     if codec=='FFV1':return ['-level','3','-coder','1','-context','1','-slicecrc','1']
     if codec=='MJPEG':return ['-q:v','3']
     return []
+
+def encoder_arguments(video_codec,bitrate_k=None,width=0):
+    """Rate, quality and speed options for one video encoder.
+
+    Shared by edit_engine.render_command and web.direct_transcode so an
+    edited export and a converted download get the same kind of file. Not
+    included: -c:v, -pix_fmt, threads and the x264/x265 fps hints, which
+    depend on the render. width is the output width.
+
+    H.264 at 4K (width >= 3000) uses x264 'veryfast' instead of 'fast'
+    (owner's decision, 18 Dec 2026): a 4K60 AV1 download converted to
+    H.264 encodes ~1.8x faster (20 s of 4K60: 15.2 s -> 8.6 s) for a small
+    quality cost (SSIM 0.9962 -> 0.9946 at crf 18). Other codecs and
+    smaller frames keep 'fast'.
+
+    Rate: bitrate_k (kbit/s) when the caller has one; the editor's export
+    always does (its own field, default 8000) and keeps it, as does the
+    web editor. bitrate_k=None means "no bitrate chosen" (a downloaded
+    video converted whole, web.direct_transcode): H.264 gets x264 -crf 18
+    and H.265 x265 -crf 22 instead of a fixed 8000k (owner's decision,
+    18 Dec 2026). A fixed 8 Mbit/s starved 4K60 (SSIM 0.9938) and wasted
+    bits on 1080p; crf 18 measured SSIM 0.9962 at 4K. Other codecs get no
+    rate option then (their encoder default). hardware_encoding.apply turns
+    -crf into the GPU encoder's constant-quality mode.
+    """
+    args=[]
+    if video_codec not in FIXED_QUALITY_VIDEO and bitrate_k is not None:args+=['-b:v',f'{bitrate_k}k']
+    elif bitrate_k is None and video_codec in CRF and (video_codec!='AV1' or video_encoder('AV1')=='libsvtav1'):
+        args+=['-crf',str(CRF[video_codec])]
+    args+=quality_arguments(video_codec)
+    if video_codec in ('H.264','H.265'):
+        args+=['-preset','veryfast' if video_codec=='H.264' and (width or 0)>=FAST_4K_WIDTH else 'fast']
+    if video_codec=='AV1':
+        args+=['-preset',str(SVT_AV1_PRESET)] if video_encoder('AV1')=='libsvtav1' else ['-cpu-used','6','-row-mt','1']
+    # VP9 at 4K: cpu-used 8 (10 s of 4K60: 13.9 s -> 9.6 s, SSIM 0.9930 -> 0.9919).
+    if video_codec in ('VP9','VP8'):args+=['-deadline','realtime','-cpu-used','8' if video_codec=='VP9' and (width or 0)>=FAST_4K_WIDTH else '5']
+    # libvpx-vp9 encodes a frame on one core unless row multithreading is on.
+    if video_codec=='VP9':args+=['-row-mt','1']
+    return args
 
 def adopt_started(process):
     adopt(process);return process
@@ -48,16 +130,15 @@ def capture(command,owner=None):
 def probe(path,owner=None,count_frames=False):
     if count_frames and callable(getattr(owner, 'probe_with_progress', None)):
         return owner.probe_with_progress(path)
-    p=capture([media_engine('ffprobe'),'-v','error',*(['-count_frames'] if count_frames else []),'-show_streams','-show_format','-of','json',str(path)],owner)
+    # A counted probe decodes every frame; ffprobe does that on one thread unless told otherwise.
+    p=capture([media_engine('ffprobe'),'-v','error',*(['-threads',str(render_threads()[0]),'-count_frames'] if count_frames else []),'-show_streams','-show_format','-of','json',str(path)],owner)
     if hasattr(owner,'_start') and owner.cancelled.is_set():raise RenderCancelled()
     if p.returncode:raise RuntimeError(p.stderr.decode(errors='replace'))
     return json.loads(p.stdout)
 
 def capabilities():
-    p=subprocess.run([media_engine('ffmpeg'),'-hide_banner','-encoders'],capture_output=True,text=True,creationflags=FLAGS)
-    if p.returncode:raise RuntimeError(p.stderr)
-    encoders={line.split()[1] for line in p.stdout.splitlines() if re.match(r'^\s*[VAS][A-Z.]{5}\s+',line)}
-    return {name:{'video':[v for v in videos if VIDEO[v][0] in encoders],
+    encoders=_encoders()
+    return {name:{'video':[v for v in videos if video_encoder(v) in encoders],
                   'audio':[a for a in audios if AUDIO[a][0] in encoders]}
             for name,(_,videos,audios) in CONTAINERS.items()}
 
@@ -90,6 +171,41 @@ def source_from_index(index,source_id):
                       stream['width'],stream['height'],any(s.get('codec_type')=='audio' for s in metadata['streams']),
                       stream.get('codec_name',''),stream.get('avg_frame_rate',''),stat.st_size,stat.st_mtime_ns)
 
+SEEK_MARGIN=2.0     # seconds decoded before a cut that starts with an input seek
+SEEK_MIN=5.0        # cuts starting earlier than this decode from the start, as before
+
+def seek_positions(plan,used):
+    """{source id: -ss seconds} for sources whose one cut starts late in the file.
+
+    trim=start_frame decodes a source from its first frame: a cut at 9:00 of
+    a 10-minute 4K60 file decoded nine minutes first. A source used by
+    exactly one clip instead gets an input -ss (FFmpeg jumps to the keyframe
+    before it), SEEK_MARGIN seconds before the cut, and time_trim() selects
+    the same frames by their indexed timestamps. -copyts keeps the original
+    timestamps, so the audio atrim is unchanged. Sources cut several times
+    keep the old path (one input per source, frame-count trim).
+    """
+    found={}
+    for source in used:
+        clips=[c for c in plan.clips if c.source_id==source.id]
+        if len(clips)!=1 or not source.pts:continue
+        offset=source.pts[clips[0].start_frame]-source.pts[0]
+        if offset>=SEEK_MIN:found[source.id]=offset-SEEK_MARGIN
+    return found
+
+def time_trim(source,clip):
+    """Time-based trim selecting frames start_frame..end_frame-1 of the index.
+
+    Each edge sits half a frame interval before the boundary frame's
+    timestamp, so the same frames are kept as with trim=start_frame/end_frame.
+    """
+    pts=source.pts
+    def edge(index):
+        if index>=len(pts):return source.end_pts+1.0
+        before=pts[index-1] if index else pts[index]-(pts[1]-pts[0] if len(pts)>1 else .04)
+        return (before+pts[index])/2
+    return f'trim=start={edge(clip.start_frame):.6f}:end={edge(clip.end_frame):.6f}'
+
 def render_command(plan,destination,*,encoding_headroom_db=1.0,layer_duration_limit=None):
     plan.validate(layer_duration_limit=layer_duration_limit);out=plan.output
     _,videos,audios=CONTAINERS[out.container]
@@ -104,8 +220,13 @@ def render_command(plan,destination,*,encoding_headroom_db=1.0,layer_duration_li
     from edit_cadence import rate,expected_frames
     project_rate=rate(out.frame_rate)
     if project_rate:nominal_rate=project_rate
-    command=[media_engine('ffmpeg'),'-hide_banner','-nostdin','-n','-copyts','-filter_complex_threads','1']
-    for source in used:command+=['-threads','2','-noautorotate','-i',source.path]
+    decode_threads,encode_threads,filter_threads=render_threads(len(used)+(sum(1 for _,item in plan.layers.items() if item) if plan.layers else 0))
+    command=[media_engine('ffmpeg'),'-hide_banner','-nostdin','-n','-copyts','-filter_complex_threads',str(filter_threads)]
+    seek=seek_positions(plan,used)
+    for source in used:
+        command+=['-threads',str(decode_threads),'-noautorotate']
+        if source.id in seek:command+=['-ss',f'{seek[source.id]:.6f}']
+        command+=['-i',source.path]
     captions={};caption_inputs={}
     for i,clip in enumerate(plan.clips):
         if clip.text:
@@ -120,14 +241,15 @@ def render_command(plan,destination,*,encoding_headroom_db=1.0,layer_duration_li
     layer_indices={}
     if plan.layers:
         from edit_layers import inputs
-        layer_indices=inputs(plan.layers,command,len(used)+len(caption_inputs))
+        layer_indices=inputs(plan.layers,command,len(used)+len(caption_inputs),threads=decode_threads)
     from media_resize import video_resize_filter
     geometry=video_resize_filter(width,height,out.resize_mode)
     filters=[];ends=[]
     for i,clip in enumerate(plan.clips):
         source=plan.source(clip.source_id);n=used.index(source)
         start=source.boundary(clip.start_frame);end=source.boundary(clip.end_frame);duration=end-start
-        filters.append(f'[{n}:v:0]trim=start_frame={clip.start_frame}:end_frame={clip.end_frame},setpts=PTS-STARTPTS,{geometry},format={video_format(out.video_codec)}[v{i}]')
+        cut=time_trim(source,clip) if source.id in seek else f'trim=start_frame={clip.start_frame}:end_frame={clip.end_frame}'
+        filters.append(f'[{n}:v:0]{cut},setpts=PTS-STARTPTS,{geometry},format={video_format(out.video_codec)}[v{i}]')
         if i in captions:
             filters[-1]=filters[-1].replace(f'[v{i}]',f'[base{i}]')
             filters.append(f'[base{i}][{captions[i]}:v:0]overlay=eof_action=repeat:shortest=0:format=auto,format={video_format(out.video_codec)}[v{i}]')
@@ -160,15 +282,11 @@ def render_command(plan,destination,*,encoding_headroom_db=1.0,layer_duration_li
         filters=[f.replace('[vout]','[cadence_input]') for f in filters]
         filters.append(f'[cadence_input]fps=fps={project_rate.numerator}/{project_rate.denominator}:start_time=0:round=near,tpad=stop_mode=clone:stop_duration=1,trim=end_frame={expected_frames(plan)},setpts=N/({project_rate.numerator}/{project_rate.denominator}*TB)[vout]')
     command+=['-filter_complex',';'.join(filters),'-map','[vout]',*(['-map','[aout]'] if out.include_audio else ['-an']),
-              '-c:v',VIDEO[out.video_codec][0],'-threads','2',
+              '-c:v',video_encoder(out.video_codec),'-threads',str(encode_threads),
               '-enc_time_base:v','filter','-fps_mode','passthrough','-pix_fmt',video_format(out.video_codec)]
-    if out.video_codec not in FIXED_QUALITY_VIDEO:command+=['-b:v',str(out.video_bitrate)+'k']
-    command+=quality_arguments(out.video_codec)
-    if out.video_codec in ('H.264','H.265'):command+=['-preset','fast']
+    command+=encoder_arguments(out.video_codec,out.video_bitrate,width)
     if out.video_codec=='H.264':command+=['-x264-params',f'fps={nominal_rate.numerator}/{nominal_rate.denominator}:force-cfr=0']
     if out.video_codec=='H.265':command+=['-x265-params',f'fps={nominal_rate.numerator}/{nominal_rate.denominator}']
-    if out.video_codec=='AV1':command+=['-cpu-used','6','-row-mt','1']
-    if out.video_codec in ('VP9','VP8'):command+=['-deadline','realtime','-cpu-used','5']
     command+=['-c:a',AUDIO[out.audio_codec][0]]
     if audio_settings['norm']:command+=['-ar','48000']
     if out.audio_codec not in LOSSLESS_AUDIO and out.audio_bitrate:command+=['-b:a',str(out.audio_bitrate)+'k']
@@ -231,27 +349,43 @@ class EditRenderer:
                 code=process.wait();process.stdout.close();report['ffmpeg_exit']=code
             if self.cancelled.is_set():raise RenderCancelled()
             if code:
+                import hardware_encoding
+                gpu=hardware_encoding.encoder_in(command)
+                if gpu:
+                    # GPU encoder failed (driver, memory, unsupported size):
+                    # once more on the CPU; the encoder stays off this session.
+                    hardware_encoding.mark_broken(gpu)
+                    if partial.exists():partial.unlink()
+                    report.update(status='RETRY',gpu_encoder_failed=gpu)
+                    retried=self.render(plan,folder,name,progress,_headroom=_headroom,_protection_attempt=_protection_attempt)
+                    retried['gpu_fallback']=gpu
+                    return retried
                 report['failure_category']=log_encoder_failure(logs/(token+'.stderr.log'),code)
                 friendly=media_failure.user_message(report['failure_category'],logs/(token+'.stderr.log'))
                 if friendly:
                     from localization import tr
                     raise RuntimeError(tr(friendly))
                 raise RuntimeError(f'Encoder failed ({code}); see {logs/(token+".stderr.log")}')
-            metadata=probe(partial,self,count_frames=True);report['probe']=metadata
+            # One full decode both validates the output and counts its frames.
+            # (It used to be decoded twice: ffprobe -count_frames, then FFmpeg.)
+            # An owner with its own counted pass (probe_with_progress) keeps it.
+            own_count=callable(getattr(self,'probe_with_progress',None))
+            metadata=probe(partial,self,count_frames=own_count);report['probe']=metadata
             names=metadata['format']['format_name'].split(',')
             if not any(n in names for n in {'MP4':('mp4','mov'),'MOV':('mov',),'MKV':('matroska',),'WebM':('webm',)}[plan.output.container]):raise RuntimeError('Output container does not match the edit plan')
             streams=metadata['streams'];v=next(s for s in streams if s['codec_type']=='video');a=next((s for s in streams if s['codec_type']=='audio'),None)
             from edit_cadence import rate,expected_frames
-            if rate(plan.output.frame_rate) and abs(float(Fraction(v['avg_frame_rate']))-float(rate(plan.output.frame_rate)))>.001:raise RuntimeError('Output FPS does not match the edit plan')
-            if int(v.get('nb_read_frames',0))!=expected_frames(plan):raise RuntimeError('Output decoded frame count does not match the edit plan')
-            if abs(float(metadata['format']['duration'])-plan.duration())>max(.15,1/float(rate(plan.output.frame_rate)) if rate(plan.output.frame_rate) else .15):raise RuntimeError('Output duration does not match the edit plan')
-            if v['codec_name']!=VIDEO[plan.output.video_codec][1] or (plan.output.include_audio and (a is None or a['codec_name']!=AUDIO[plan.output.audio_codec][1])) or (not plan.output.include_audio and a is not None):raise RuntimeError('Output codecs do not match the edit plan')
             from media_validation import decode_media
-            decoded=decode_media(partial,self,log_prefix=logs/token)
+            decoded=decode_media(partial,self,log_prefix=logs/token,count_frames=not own_count)
             (logs/(token+'.decode.stderr.log')).write_bytes(decoded.stderr)
             code=decoded.returncode;report['decode_exit']=code
             if self.cancelled.is_set():raise RenderCancelled()
             if code:raise RuntimeError('Output full decode failed')
+            if not own_count:v['nb_read_frames']=str(decoded.frames)
+            if rate(plan.output.frame_rate) and abs(float(Fraction(v['avg_frame_rate']))-float(rate(plan.output.frame_rate)))>.001:raise RuntimeError('Output FPS does not match the edit plan')
+            if int(v.get('nb_read_frames',0))!=expected_frames(plan):raise RuntimeError('Output decoded frame count does not match the edit plan')
+            if abs(float(metadata['format']['duration'])-plan.duration())>max(.15,1/float(rate(plan.output.frame_rate)) if rate(plan.output.frame_rate) else .15):raise RuntimeError('Output duration does not match the edit plan')
+            if v['codec_name']!=VIDEO[plan.output.video_codec][1] or (plan.output.include_audio and (a is None or a['codec_name']!=AUDIO[plan.output.audio_codec][1])) or (not plan.output.include_audio and a is not None):raise RuntimeError('Output codecs do not match the edit plan')
             clip_audio=[c.audio_settings for c in plan.clips]
             protected=plan.output.audio_settings.limiter or bool(clip_audio and all(s and s.enabled and s.limiter for s in clip_audio))
             protected_ceiling=(plan.output.audio_settings.peak_ceiling if plan.output.audio_settings.peak_ceiling is not None else -1.) if plan.output.audio_settings.limiter else max((s.peak_ceiling if s.peak_ceiling is not None else -1. for s in clip_audio if s and s.enabled and s.limiter),default=-1.)

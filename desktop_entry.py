@@ -61,7 +61,7 @@ def main():
             print(json.dumps({'error':type(error).__name__,'detail':str(error)}));raise SystemExit(1)
         print(json.dumps(result));return
     if len(sys.argv)>1 and sys.argv[1]=='--scs-url-worker':
-        if len(sys.argv)!=3 or Path(sys.argv[2]).name!='url-request.json':raise SystemExit(2)
+        if len(sys.argv)!=3 or (sys.argv[2]!='--spare' and Path(sys.argv[2]).name!='url-request.json'):raise SystemExit(2)
         sys.argv=[sys.argv[0],sys.argv[2]]
         from web.url_worker import run
         run();return

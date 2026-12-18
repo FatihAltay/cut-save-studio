@@ -767,5 +767,18 @@
   "Çıktı ayarları": "Output settings",
   "Çıktı klasörünü seç": "Choose output folder",
   "İşlemi iptal et": "Cancel the operation",
-  "İşleniyor": "Processing"
+  "İşleniyor": "Processing",
+  "Desteklenen siteler": "Supported sites",
+  "Site ara": "Search sites",
+  "Popüler": "Popular",
+  "Diğer siteler": "Other sites",
+  "Sonuç yok": "No results",
+  "Logolar sahiplerinin ticari markalarıdır. Simgeler: Simple Icons (CC0).": "Logos are trademarks of their owners. Icons: Simple Icons (CC0).",
+  "{0} indiriliyor…": "Downloading {0}…",
+  "İndiriliyor…": "Downloading…",
+  "Dönüştürme yapılıyor…": "Converting…",
+  "~{0} sn kaldı": "~{0} s left",
+  "~{0} dk {1} sn kaldı": "~{0} min {1} s left",
+  "~{0} dk kaldı": "~{0} min left",
+  "~{0} sa {1} dk kaldı": "~{0} h {1} min left"
 }

@@ -114,12 +114,20 @@ def medya_ciktisini_dogrula(yol, beklenen_sure=None):
             raise RuntimeError(localization.tr(Message('Çıktı süresi uyuşmuyor: {0} / {1} saniye.', format(duration, '.3f'), format(beklenen_sure, '.3f'))))
     return data
 
-def donusturme_decodunu_dogrula(yol, log_path, cancel_event=None, register_process=None):
-    """Decode every audio/video stream before converter success; remain cancellable."""
+def donusturme_decodunu_dogrula(yol, log_path, cancel_event=None, register_process=None, copied=False):
+    """Decode every audio/video stream before converter success; remain cancellable.
+
+    copied: both streams were stream-copied (no encoder ran), so the output holds
+    the source's own packets. Only the new container is read back (every packet,
+    no decoding), like desktop downloads since beta.8: 10 minutes of 1080p take
+    under a second instead of ~15 s. This does not look inside the packets, so
+    damage already present in the source's frames is carried over unreported;
+    encoded outputs are still decoded in full.
+    """
     if cancel_event and cancel_event.is_set():
         raise DonusturmeIptal()
     cmd = [ffmpeg_yolunu_getir(), '-v', 'error', '-xerror', '-i', yol,
-           '-map', '0:v?', '-map', '0:a?', '-f', 'null', '-']
+           '-map', '0:v?', '-map', '0:a?', *(['-c', 'copy'] if copied else []), '-f', 'null', '-']
     process = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
                                creationflags=CREATE_NO_WINDOW)
     adopt(process)
@@ -131,7 +139,7 @@ def donusturme_decodunu_dogrula(yol, log_path, cancel_event=None, register_proce
     stderr = stderr.decode('utf-8', errors='replace')
     cancelled = bool(cancel_event and cancel_event.is_set())
     with open(log_path, 'w', encoding='utf-8') as log:
-        json.dump({'stage':'full_decode', 'command':cmd, 'exit':process.returncode,
+        json.dump({'stage':'packet_read' if copied else 'full_decode', 'command':cmd, 'exit':process.returncode,
                    'stderr':stderr, 'cancel_requested':cancelled}, log, ensure_ascii=False, indent=2)
     if cancelled:
         raise DonusturmeIptal()
@@ -2589,13 +2597,13 @@ class ModernDownloaderStudio(ctk.CTk):
                         if sikistir:
                             cmd = [ffmpeg_bin, '-y', '-i', kaynak, '-c:v', 'libx264', '-pix_fmt', 'yuv420p'] + bitrate_arg + ['-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-f', 'mov', cikis]
                         else:
-                            cmd = [ffmpeg_bin, '-y', '-i', kaynak, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-f', 'mov', cikis]
+                            cmd = [ffmpeg_bin, '-y', '-i', kaynak, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'fast', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-f', 'mov', cikis]
                     elif "MP4" in fmt:
                         cikis = os.path.join(dizin, f"{ad_temiz}_{islem_id}_converted.mp4")
                         if sikistir:
                             cmd = [ffmpeg_bin, '-y', '-i', kaynak, '-c:v', 'libx264', '-pix_fmt', 'yuv420p'] + bitrate_arg + ['-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', cikis]
                         else:
-                            cmd = [ffmpeg_bin, '-y', '-i', kaynak, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', cikis]
+                            cmd = [ffmpeg_bin, '-y', '-i', kaynak, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'fast', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', cikis]
                     elif "MKV" in fmt:
                         cikis = os.path.join(dizin, f"{ad_temiz}_{islem_id}_converted.mkv")
                         if sikistir:
@@ -2607,7 +2615,9 @@ class ModernDownloaderStudio(ctk.CTk):
                         cmd = [ffmpeg_bin, '-y', '-i', kaynak, '-c:v', 'mpeg4', '-vtag', 'xvid', '-q:v', '3', '-c:a', 'libmp3lame', cikis]
                     else:
                         cikis = os.path.join(dizin, f"{ad_temiz}_{islem_id}_converted.webm")
-                        cmd = [ffmpeg_bin, '-y', '-i', kaynak, '-c:v', 'libvpx-vp9'] + bitrate_arg + ['-c:a', 'libopus', cikis]
+                        # Without -row-mt libvpx-vp9 encodes each frame on one core: 30 s of 1080p60
+                        # took 94 s; with it and -cpu-used 4, 31 s (SSIM 0.9847 -> 0.9839, size +2 %).
+                        cmd = [ffmpeg_bin, '-y', '-i', kaynak, '-c:v', 'libvpx-vp9', '-row-mt', '1', '-cpu-used', '4'] + bitrate_arg + ['-c:a', 'libopus', cikis]
 
             kaynak_uzanti = os.path.splitext(kaynak)[1].lower().replace('.', '')
             cikis_uzanti = os.path.splitext(cikis)[1].lower().replace('.', '')
@@ -2691,8 +2701,11 @@ class ModernDownloaderStudio(ctk.CTk):
                     verify_codecs(output_metadata, options['encoder'])
                     with open(os.path.join(log_dir, islem_id + '-probe.json'), 'w', encoding='utf-8') as log:
                         json.dump({'requested':options['encoder'],'actual':output_metadata}, log, ensure_ascii=False, indent=2)
+                def codec_of(kind):
+                    return next((cmd[i + 1] for i in range(len(cmd) - 1) if cmd[i] == kind), None)
                 donusturme_decodunu_dogrula(cikis, os.path.join(log_dir, islem_id + '-decode.json'),
-                                           cancel_event, lambda p: setattr(self, '_convert_process', p))
+                                           cancel_event, lambda p: setattr(self, '_convert_process', p),
+                                           copied=codec_of('-c:v') == 'copy' and codec_of('-c:a') == 'copy')
                 if cancel_event and cancel_event.is_set():
                     raise DonusturmeIptal()
 

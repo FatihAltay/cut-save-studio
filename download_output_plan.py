@@ -10,6 +10,11 @@ def source_preference(values, outputs):
     video={o['format'] for o in outputs if o['format'] not in (*AUDIO,'PNG','GIF','WEBP')}
     if video and video <= {'MP4','MOV'}:
         result['container']='MP4'
+    # Every video output wants VP9/VP8: download that stream, never AV1 to convert
+    # (10-minute 4K60: about 28 min of AV1 -> VP9 encoding against seconds of download).
+    codecs={o.get('video_codec','Auto') for o in outputs if o['format'] not in (*AUDIO,'PNG','GIF','WEBP')}
+    if codecs and codecs<={'VP9','VP8'}:
+        result['avoid_av1']=True
     return result
 def build_plan(metadata,values,groups,outputs,*,premium=False):
     if not outputs or len(outputs)>9:raise ValueError('select_outputs')

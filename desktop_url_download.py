@@ -4,7 +4,7 @@ from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 from web.download_api import action, selection
 from web.download_quality import catalog
-from edit_engine import EditRenderer
+from edit_engine import EditRenderer, RenderCancelled
 
 def desktop_premium():
     from desktop_quota import has_desktop_pro
@@ -18,18 +18,38 @@ class DesktopRenderer(EditRenderer):
     @property
     def download_premium(self):return desktop_premium()
 
-    def _start(self,command,**kwargs):
+    # SCS_SPARE_WORKER=0 turns the waiting worker off (diagnostics, comparisons).
+    spare_workers=__import__('os').environ.get('SCS_SPARE_WORKER')!='0'
+    @staticmethod
+    def worker_env():
         import os
         from web.js_runtime import runtime_path
         from runtime_paths import resource_root
-        if 'env' not in kwargs:
-            env=os.environ.copy()
-            paths=[resource_root()/'bin'/'deno.exe',resource_root()/'bin'/'deno',
-                   Path(__file__).parent/'development/tools/deno-2.9.6/deno.exe']
-            path=runtime_path() or next((str(p.resolve()) for p in paths if p.is_file()),None)
-            if path:env['SCS_DENO_PATH']=path
-            kwargs['env']=env
+        env=os.environ.copy()
+        paths=[resource_root()/'bin'/'deno.exe',resource_root()/'bin'/'deno',
+               Path(__file__).parent/'development/tools/deno-2.9.6/deno.exe']
+        path=runtime_path() or next((str(p.resolve()) for p in paths if p.is_file()),None)
+        if path:env['SCS_DENO_PATH']=path
+        return env
+
+    def _start(self,command,**kwargs):
+        if 'env' not in kwargs:kwargs['env']=self.worker_env()
         return super()._start(command,**kwargs)
+
+    def adopt_worker(self,process):
+        """Own a spare URL worker (web.spare_worker) as this job's process: cancel stops it."""
+        if process is None:return None
+        with self.lock:
+            if self.cancelled.is_set():
+                process.kill();raise RenderCancelled()
+            self.process=process
+        return process
+
+    @classmethod
+    def warm_worker(cls):
+        """Keep one URL worker waiting with yt-dlp loaded, in the background."""
+        from web import spare_worker
+        threading.Thread(target=lambda:spare_worker.warm(cls.worker_env()),daemon=True,name='spare-url-worker').start()
 
 def public_url(value):
     if not isinstance(value,str) or len(value)>4096 or any(ord(c)<32 or c in '\\"' for c in value):

@@ -4,8 +4,10 @@ import time
 from pathlib import Path
 from web.download_errors import category
 
+# HLS fragments in parallel. Mux test stream (502 MB), 18 Dec 2026: 4 -> 19.5-21.1 s,
+# 8 -> 16.2-17.2 s; 1 was 46.6 s before beta.8.
 TRANSPORT_OPTIONS = {'socket_timeout': 15, 'retries': 1, 'fragment_retries': 1,
-                     'concurrent_fragment_downloads': 4, 'skip_unavailable_fragments': False}
+                     'concurrent_fragment_downloads': 8, 'skip_unavailable_fragments': False}
 
 
 def transient(error, url):

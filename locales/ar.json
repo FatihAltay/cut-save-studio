@@ -742,5 +742,18 @@
   "Çıktı ayarları": "إعدادات الإخراج",
   "Çıktı klasörünü seç": "اختيار مجلد الإخراج",
   "İşlemi iptal et": "إلغاء العملية",
-  "İşleniyor": "جار المعالجة"
+  "İşleniyor": "جار المعالجة",
+  "Desteklenen siteler": "المواقع المدعومة",
+  "Site ara": "ابحث عن موقع",
+  "Popüler": "الأكثر شيوعًا",
+  "Diğer siteler": "مواقع أخرى",
+  "Sonuç yok": "لا توجد نتائج",
+  "Logolar sahiplerinin ticari markalarıdır. Simgeler: Simple Icons (CC0).": "الشعارات علامات تجارية لأصحابها. الأيقونات: Simple Icons (CC0).",
+  "{0} indiriliyor…": "جارٍ تنزيل {0}…",
+  "İndiriliyor…": "جارٍ التنزيل…",
+  "Dönüştürme yapılıyor…": "جارٍ التحويل…",
+  "~{0} sn kaldı": "متبقي ~{0} ث",
+  "~{0} dk {1} sn kaldı": "متبقي ~{0} د {1} ث",
+  "~{0} dk kaldı": "متبقي ~{0} د",
+  "~{0} sa {1} dk kaldı": "متبقي ~{0} س {1} د"
 }

@@ -11,15 +11,27 @@ PREVIEW_SELECTOR=('bv*[height>=140][height<=240][protocol=https]/wv*[height>=140
                   'bv*[height<=360][protocol=m3u8_native]/wv*[protocol=m3u8_native]/w[protocol=https]/w[protocol=http]/w')
 
 def digest(path):
-    with Path(path).open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+    # Same unchanged file, same process: hashed once (see file_hash_cache).
+    from file_hash_cache import sha256
+    return sha256(path)
 
 def publish(source,folder,name,owner):
     """Exclusive creation: never overwrite an existing result, even in a race."""
     folder=Path(folder);folder.mkdir(parents=True,exist_ok=True)
     name=re.sub(r'[\x00-\x1f<>:"/\\|?*]','_',name).strip(' .')[:100] or 'Output'
     if name.split('.')[0].upper() in {'CON','PRN','AUX','NUL',*[f'COM{i}' for i in range(1,10)],*[f'LPT{i}' for i in range(1,10)]}:name='_'+name
+    import os
+    linkable=True
     for n in range(10000):
         target=folder/(name+(f' ({n})' if n else '')+Path(source).suffix)
+        if linkable:
+            # Same drive: a hard link is the finished file without copying
+            # gigabytes; os.link never replaces an existing name either.
+            try:
+                from file_hash_cache import link
+                link(source,target);return target
+            except FileExistsError:continue
+            except OSError:linkable=False
         try:out=target.open('xb');break
         except FileExistsError:continue
     else:raise ValueError('output_collision')
@@ -125,9 +137,18 @@ class WorkspaceSession:
         if shutil.disk_usage(self.root).free<2*1024**3:raise ValueError('insufficient_disk_space')
         info=Path(self.metadata.get('_extractor_info',''))
         reuse=info.is_file() and info.resolve().is_relative_to(self.root)
+        from web.download_errors import youtube_source
+        from download_status import codec_label
+        # "AV1 indiriliyor…": the codec of the format yt-dlp is asked for first.
+        first=next((f for f in self.metadata.get('formats') or [] if str(f.get('id'))==str(key[0])),None) if key else None
+        codec=codec_label(first.get('vcodec')) if first else None
+        attempts=[0]
         def make_job():
-            self.progress={'folder':self.folder(),'stage':'url-download','progress':None}
-            if reuse:shutil.copyfile(info,self.progress['folder']/'source-info.json')
+            attempts[0]+=1
+            self.progress={'folder':self.folder(),'stage':'url-download','progress':None,'codec':codec}
+            # A YouTube retry follows a refused media URL: give the new worker
+            # no saved inspection, so it asks YouTube for fresh URLs.
+            if reuse and (attempts[0]==1 or not youtube_source(self.url)):shutil.copyfile(info,self.progress['folder']/'source-info.json')
             return self.progress
         self._action_retry(make_job,'download','/'.join(key),preferred_container=values.get('container','Auto'),reuse_info=reuse)
         if str(self.progress.get('metadata',{}).get('selected_format_id')) not in key:raise ValueError('download_source_changed')

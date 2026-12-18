@@ -54,6 +54,9 @@ import ui_theme as brand
 from ui_tooltip import Tooltip
 
 TEXT.update({
+'resolve':('Çözümle','Resolve','تحليل'),
+'resolve_hint':('Bağlantıyı çözümlemek için Çözümle’ye basın.','Press Resolve to read the link.','اضغط «تحليل» لقراءة الرابط.'),
+'resolving':('Çözümleniyor…','Resolving…','جارٍ التحليل…'),
 'generic_prepare':('Bu kaynakta süreyi öğrenmek için dosya hazırlanıyor…','This source needs local file preparation to determine its duration…','يتطلب هذا المصدر تجهيز الملف محلياً لمعرفة مدته…'),
 'bounds_help':('IN dahil, OUT hariç zaman sınırıdır. Üst satır son dahil kareyi gösterir.','IN is inclusive; OUT is exclusive. The line above shows the last included frame.','البداية مشمولة والنهاية غير مشمولة. يعرض السطر أعلاه آخر إطار مشمول.'),
 
@@ -138,6 +141,10 @@ class URLPanel(PreviewNavigation,ctk.CTkFrame):
         from unified_download_ui import install_modes
         install_modes(self,tabs)
         self.entry=ctk.CTkEntry(self.body,textvariable=self.url,height=42,placeholder_text='https://…');self.entry.pack(fill='x',pady=(0,12))
+        # The link is resolved in the background as soon as it is pasted; the
+        # result is shown when Resolve (or Enter) is pressed, so it often appears at once.
+        self.revealed=False;self.reveal_value=None;self.quick=None;self.card=None
+        self.entry.bind('<Return>',self.resolve_now,add='+')
         self.status=ctk.CTkLabel(self.body,text=text('ready'),anchor='w',justify='left',wraplength=500);self.status.pack(fill='x',pady=(0,12))
         self.main=ctk.CTkFrame(self.body,fg_color='transparent');self.main.pack(fill='x')
         self.main.grid_columnconfigure(0,weight=1)
@@ -191,6 +198,16 @@ class URLPanel(PreviewNavigation,ctk.CTkFrame):
         from download_extras_ui import install as install_extras
         install_extras(self)
         self.refresh_lists();self.scope_wheel();self.reset_controls();self.switch_mode(False);self.after(80,self.poll)
+        # One URL worker waits with yt-dlp loaded, so the first link resolves ~2 s sooner.
+        self.after(1500,self.warm_worker)
+    def warm_worker(self):
+        try:
+            from desktop_url_download import DesktopRenderer
+            DesktopRenderer.warm_worker()
+            import hardware_encoding
+            hardware_encoding.warm()  # GPU encoder check in the background, before the first conversion
+        except Exception:
+            pass
     def switch_mode(self,cut):
         if getattr(self,"asset_job",None) and not self.asset_job.done.is_set():return
         if cut and getattr(self,'audio_only',False):return # no video timeline to cut on
@@ -516,6 +533,73 @@ class URLPanel(PreviewNavigation,ctk.CTkFrame):
         """Photo posts have no video: offer the photo downloader instead (Modern only)."""
         from modern_photo_download import is_photo_link
         if hasattr(self,'photo_box') and is_photo_link(value):self.photo_box.offer(value)
+    # ---- Resolve button, instant title and cover ---------------------------
+    def resolve_now(self,event=None):
+        value=self.url.get().strip()
+        if not value:return
+        self.reveal_value=value
+        if value==self.last and not self.revealed:
+            self.revealed=True
+            if self.pending is not None:self.changed_at=0  # skip the paste delay
+            if self.operation=='inspect' or self.pending is not None:
+                self.status.configure(text=text('resolving'))
+                if self.session is None or not self.session.done.is_set():
+                    self.progress.configure(mode='indeterminate');self.progress.start();self.busy_progress=True
+        self.show_card()
+    def source_card(self):
+        if self.card is None:
+            card=self.card=ctk.CTkFrame(self.body,corner_radius=12,fg_color=brand.SURFACE);card._workspace_surface='panel'
+            self.card_image=tk.Label(card,bd=0,highlightthickness=0)
+            self.card_image.pack(side='left',padx=12,pady=12)
+            right=ctk.CTkFrame(card,fg_color='transparent');right.pack(side='left',fill='both',expand=True,padx=(0,12),pady=12)
+            self.card_title=ctk.CTkLabel(right,text='',anchor='w',justify='left',font=ctk.CTkFont(size=15,weight='bold'),wraplength=560)
+            self.card_title.pack(fill='x',anchor='w')
+            self.card_note=ctk.CTkLabel(right,text='',anchor='w',justify='left',text_color=brand.TEXT_SECONDARY)
+            self.card_note.pack(fill='x',anchor='w',pady=(4,0))
+            self.card_key=None;self.card_photo=None
+        return self.card
+    def card_cover(self,data=None,path=None):
+        """16:9 cover, centre-cropped (YouTube covers carry black bars)."""
+        from PIL import Image,ImageTk
+        import io
+        try:
+            with (Image.open(io.BytesIO(data)) if data else Image.open(path)) as im:
+                im=im.convert('RGB');w,h=im.size;target=w*9//16
+                if h>target:im=im.crop((0,(h-target)//2,w,(h-target)//2+target))
+                scale=self._get_widget_scaling();size=(round(160*scale),round(90*scale))
+                self.card_photo=ImageTk.PhotoImage(im.resize(size,Image.LANCZOS),master=self)
+            self.card_image.configure(image=self.card_photo)
+        except Exception:
+            self.card_photo=None;self.card_image.configure(image='')
+    def show_card(self):
+        """Title and cover now: from the finished resolution, else from the quick lookup."""
+        value=self.url.get().strip()
+        if not self.revealed or not value:return self.hide_card()
+        done=self.metadata is not None and self.inspected==value
+        quick=self.quick.result if self.quick and self.quick.link==value and self.quick.done.is_set() else None
+        title=(self.metadata or {}).get('title') if done else (quick or {}).get('title')
+        if not title:return self.hide_card() if done else None
+        card=self.source_card()
+        from modern_pixel_studio import palette
+        background=palette(self.app)['panel']
+        if str(self.card_image.cget('background'))!=background:self.card_image.configure(background=background)
+        if done:
+            seconds=int(float(self.metadata.get('duration') or 0))
+            note=RawText(f'{seconds//3600}:{seconds%3600//60:02d}:{seconds%60:02d}' if seconds>=3600 else f'{seconds//60}:{seconds%60:02d}') if seconds else RawText('')
+        else:note=text('resolving')
+        key=(value,title,str(note),done)
+        if key!=self.card_key:
+            self.card_key=key
+            self.card_title.configure(text=RawText(title));self.card_note.configure(text=note)
+            if quick and quick.get('image'):self.card_cover(data=quick['image'])
+            elif done and self.metadata.get('_thumbnail'):self.card_cover(path=self.metadata['_thumbnail'])
+            else:self.card_image.configure(image='')
+        if not card.winfo_manager():card.pack(fill='x',pady=(0,12),before=self.status)
+        # Title and "Çözümleniyor…" are on the card; do not repeat them below it.
+        if str(self.status.cget('text')) in ((str(title),) if done else (str(title),str(text('resolving')))):self.status.configure(text=RawText(''))
+    def hide_card(self):
+        if self.card is not None and self.card.winfo_manager():self.card.pack_forget()
+        if self.card is not None:self.card_key=None
     def poll(self):
         if self.closed:return
         if getattr(self,'_asset_language',None)!=localization.language:
@@ -523,7 +607,9 @@ class URLPanel(PreviewNavigation,ctk.CTkFrame):
             refresh_asset_copy(self)
         value=self.url.get().strip()
         if value!=self.last:
-            self.last=value;self.changed_at=time.monotonic();self.pending=value
+            self.revealed=bool(value) and self.reveal_value==value
+            self.quick=None;self.hide_card()
+            self.last=value;self.changed_at=0 if self.revealed else time.monotonic();self.pending=value
             self.release_player()
             if self.session:self.session.close()
             self.session=None;self.operation=None;self.metadata=None;self.inspected='';self.model=CutGroups(1);self.selected=None
@@ -532,30 +618,46 @@ class URLPanel(PreviewNavigation,ctk.CTkFrame):
             if hasattr(self,'extras'):self.extras.refresh(None)
             if hasattr(self,'photo_box'):self.photo_box.hide()
             self.site_update=None
-            self.status.configure(text=text('inspect') if value else text('ready'));self.result_label.configure(text='')
+            self.status.configure(text=text('ready') if not value else text('resolving') if self.revealed else text('resolve_hint'));self.result_label.configure(text='')
         update=getattr(self,'site_update',None)
         if update and update.done.is_set():
             # Unrecognised link: retry once with the refreshed site list, else explain.
             self.site_update=None
             if update.value==value:
-                if update.result=='updated':self.pending=value;self.changed_at=0;self.status.configure(text=text('inspect'))
+                if update.result=='updated':self.pending=value;self.changed_at=0;self.status.configure(text=text('resolving'))
                 else:self.status.configure(text=text('unsupported'));self.offer_photos(value)
         if self.pending is not None and time.monotonic()-self.changed_at>.65:
             self.pending=None
             if value:
                 try:self.session=WorkspaceSession(value).start('inspect');self.operation='inspect'
                 except Exception:self.status.configure(text=text('invalid'))
+                else:
+                    from quick_preview import Lookup
+                    if self.quick is None or self.quick.link!=value:self.quick=Lookup(value)
         if self.asset_job and not self.asset_reported and self.asset_job.done.is_set():self.finish_audio()
-        if self.session and self.operation:
+        if self.revealed:self.show_card()
+        # Until Resolve is pressed the background resolution stays out of sight
+        # (no busy bar, no title); its finished result waits here.
+        if self.session and self.operation and (self.revealed or self.operation!='inspect'):
             if not self.session.done.is_set():
                 if self.session.progress.get('stage')=='source-preparation':self.status.configure(text=text('generic_prepare'))
                 if self.operation=='inspect' and self.session.metadata:self.status.configure(text=RawText(str(self.session.metadata.get('title',''))+' • '+str(text('prepare'))))
                 p=self.session.progress.get('progress')
                 count=self.session.progress.get('output_count')
+                # "AV1 indiriliyor… (%59) · ~12 sn kaldı" / "Dönüştürme yapılıyor… (%41) · ~30 sn kaldı"
+                import download_status
+                stage=self.session.progress.get('stage')
+                clock=self.__dict__.get('stage_clock') or self.__dict__.setdefault('stage_clock',download_status.StageClock())
+                stage_text=download_status.line(stage,p,self.session.progress.get('codec'),clock.update((stage,self.session.progress.get('output_index')),p))
+                wanted=None
                 if count:
                     index=self.session.progress['output_index']
-                    self.status.configure(text=RawText(f"{index+1}/{count} · {self.session.progress['output_name']}"))
+                    wanted=f"{index+1}/{count} · {self.session.progress['output_name']}"+(' · '+stage_text if stage_text else '')
                     if p is not None:p=(index+p)/count
+                elif stage_text:wanted=stage_text
+                if wanted is not None and str(self.status.cget('text'))!=wanted:self.status.configure(text=RawText(wanted))
+                # The fixed footer shows the same stage line instead of a bare "İşleniyor…".
+                if stage_text and str(self.result_label.cget('text'))!=stage_text:self.result_label.configure(text=RawText(stage_text))
                 if p is None:
                     if not self.busy_progress:self.progress.configure(mode='indeterminate');self.progress.start();self.busy_progress=True
                 else:self.progress.stop();self.busy_progress=False;self.progress.configure(mode='determinate');self.progress.set(p)

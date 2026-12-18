@@ -852,6 +852,13 @@ class Polish:
         self.l_texts.append(self.paste_button)
         self.paste_button.pack(side='left', padx=(8, 0))
         self.decorate(self.paste_button, ICONS['paste'] if STYLE == 'text' else None)
+        # Resolve: the link is already being read in the background since it was
+        # pasted, so the result usually appears the moment this is pressed.
+        self.resolve_button = ctk.CTkButton(row, text=L('Çözümle', 'Resolve'), width=110, height=42,
+                                            command=panel.resolve_now)
+        self.resolve_button._scs_tr = ('Çözümle', 'Resolve')
+        self.l_texts.append(self.resolve_button)
+        self.resolve_button.pack(side='left', padx=(8, 0))
         self.link_row_frame = row
 
     def paste(self):

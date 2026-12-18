@@ -60,7 +60,9 @@ def source_codec(value):
 def audio_compatible(container,codec):
     return container in CONTAINERS and source_codec(codec) in [AUDIO[n][1] for n in CONTAINERS[container][2]]
 
-def candidates(metadata,res,fps,legacy_id=None,container='Auto',*,premium=False):
+AV1_FROM=2160  # 4K and above: AV1 is about half the size of VP9 (10-minute 4K: 701 MB vs 1469 MB)
+
+def candidates(metadata,res,fps,legacy_id=None,container='Auto',*,premium=False,prefer_av1=False):
     fs=formats(metadata,premium)
     if legacy_id is not None:fs=[f for f in fs if f['id']==legacy_id]
     else:fs=[f for f in fs if f['resolution']==res and (fps is None or f.get('fps') is not None and abs(float(f['fps'])-fps)<.0001)]
@@ -68,7 +70,8 @@ def candidates(metadata,res,fps,legacy_id=None,container='Auto',*,premium=False)
     if any(f['locked'] for f in fs):raise ValueError('download_8k_locked')
     def compatible(f):
         return container in CONTAINERS and source_codec(f.get('vcodec')) in [VIDEO[n][1] for n in CONTAINERS[container][1]] and (f.get('separate_audio') or audio_compatible(container,f.get('acodec')))
-    return sorted(fs,reverse=True,key=lambda f:(float(f.get('fps') or 0),compatible(f),not f.get('separate_audio'),f.get('bytes') or f.get('estimated_bytes') or 0))
+    av1=lambda f:prefer_av1 and source_codec(f.get('vcodec'))=='av1'
+    return sorted(fs,reverse=True,key=lambda f:(float(f.get('fps') or 0),compatible(f),av1(f),not f.get('separate_audio'),f.get('bytes') or f.get('estimated_bytes') or 0))
 
 def choose(metadata,res,fps,legacy_id=None,container='Auto',*,premium=False):
     return candidates(metadata,res,fps,legacy_id,container,premium=premium)[0]

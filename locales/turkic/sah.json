@@ -767,5 +767,18 @@
  "Çıktı ayarları": "Түмүк туруоруулара",
  "Çıktı klasörünü seç": "Түмүк папкатын талыы",
  "İşlemi iptal et": "Үлэни көтүр",
- "İşleniyor": "Оҥоһуллар"
+ "İşleniyor": "Оҥоһуллар",
+ "Desteklenen siteler": "Өйөнөр сайттар",
+ "Site ara": "Сайт көрдөө",
+ "Popüler": "Биллиилээх",
+ "Diğer siteler": "Атын сайттар",
+ "Sonuç yok": "Түмүк суох",
+ "Logolar sahiplerinin ticari markalarıdır. Simgeler: Simple Icons (CC0).": "Логотиптэр хаһаайыттарын табаар бэлиэлэрэ буолаллар. Иконкалар: Simple Icons (CC0).",
+ "{0} indiriliyor…": "{0} хачайданар…",
+ "İndiriliyor…": "Хачайданар…",
+ "Dönüştürme yapılıyor…": "Кубулутуллар…",
+ "~{0} sn kaldı": "~{0} сөк. хаалла",
+ "~{0} dk {1} sn kaldı": "~{0} мүн. {1} сөк. хаалла",
+ "~{0} dk kaldı": "~{0} мүн. хаалла",
+ "~{0} sa {1} dk kaldı": "~{0} ч. {1} мүн. хаалла"
 }

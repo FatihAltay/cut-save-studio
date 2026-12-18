@@ -767,5 +767,18 @@
  "Çıktı ayarları": "Çıxış parametrləri",
  "Çıktı klasörünü seç": "Çıxış qovluğunu seç",
  "İşlemi iptal et": "Əməliyyatı ləğv et",
- "İşleniyor": "Emal olunur"
+ "İşleniyor": "Emal olunur",
+ "Desteklenen siteler": "Dəstəklənən saytlar",
+ "Site ara": "Sayt axtar",
+ "Popüler": "Populyar",
+ "Diğer siteler": "Digər saytlar",
+ "Sonuç yok": "Nəticə yoxdur",
+ "Logolar sahiplerinin ticari markalarıdır. Simgeler: Simple Icons (CC0).": "Loqolar sahiblərinin ticarət nişanlarıdır. İkonlar: Simple Icons (CC0).",
+ "{0} indiriliyor…": "{0} yüklənir…",
+ "İndiriliyor…": "Yüklənir…",
+ "Dönüştürme yapılıyor…": "Çevrilir…",
+ "~{0} sn kaldı": "~{0} san qalıb",
+ "~{0} dk {1} sn kaldı": "~{0} dəq {1} san qalıb",
+ "~{0} dk kaldı": "~{0} dəq qalıb",
+ "~{0} sa {1} dk kaldı": "~{0} saat {1} dəq qalıb"
 }

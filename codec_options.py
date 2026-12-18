@@ -2,7 +2,7 @@
 import ui_theme as brand
 import queue,threading
 import localized_widgets as ctk
-from edit_engine import capabilities,VIDEO,AUDIO,LOSSLESS_AUDIO,FIXED_QUALITY_VIDEO,audio_bitrates,video_format,quality_arguments
+from edit_engine import capabilities,VIDEO,AUDIO,LOSSLESS_AUDIO,FIXED_QUALITY_VIDEO,audio_bitrates,video_format,quality_arguments,video_encoder,SVT_AV1_PRESET
 
 FORMATS={'MP4 (Evrensel)':'MP4','MOV (QuickTime)':'MOV','MKV':'MKV','WebM':'WebM'}
 
@@ -16,20 +16,25 @@ def apply_codecs(command, selection):
     if video not in allowed.get('video',[]) or audio not in allowed.get('audio',[]) or bitrate not in audio_bitrates(audio):
         raise ValueError('Unsupported container / encoder / bitrate')
     command=list(command)
-    for option in ('-preset','-profile:v','-level','-coder','-context','-slicecrc','-cpu-used','-row-mt','-deadline','-x264-params','-x265-params'):
+    # '-threads' is dropped too: a fixed 2 (kept from the hosted service) made a
+    # 1080p60 H.264 conversion about six times slower on a many-core desktop.
+    for option in ('-preset','-profile:v','-level','-coder','-context','-slicecrc','-cpu-used','-row-mt','-deadline','-x264-params','-x265-params','-threads'):
         if option in command:
             i=command.index(option);del command[i:i+2]
     def replace(option,value):
         if option in command:command[command.index(option)+1]=str(value)
         else:command[-1:-1]=[option,str(value)]
-    replace('-c:v',VIDEO[video][0]);replace('-c:a',AUDIO[audio][0]);replace('-threads',2)
+    replace('-c:v',video_encoder(video));replace('-c:a',AUDIO[audio][0])
     replace('-pix_fmt',video_format(video))
     if audio in LOSSLESS_AUDIO or not bitrate:
         if '-b:a' in command:
             i=command.index('-b:a');del command[i:i+2]
     else:replace('-b:a',str(bitrate)+'k')
-    if video=='AV1':replace('-cpu-used',6);replace('-row-mt',1)
+    if video=='AV1':
+        if video_encoder('AV1')=='libsvtav1':replace('-preset',SVT_AV1_PRESET)
+        else:replace('-cpu-used',6);replace('-row-mt',1)
     if video in ('VP8','VP9'):replace('-deadline','good');replace('-cpu-used',4)
+    if video=='VP9':replace('-row-mt',1)  # without it libvpx-vp9 encodes each frame on one core
     if video in ('H.264','H.265'):replace('-preset','fast')
     # MKV defaults to stream-copy; an explicit codec selection must also encode at a useful quality.
     explicit=selection.get('video_bitrate','').strip()

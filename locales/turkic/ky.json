@@ -767,5 +767,18 @@
  "Çıktı ayarları": "Чыгуу жөндөөлөрү",
  "Çıktı klasörünü seç": "Чыгуу папкасын тандоо",
  "İşlemi iptal et": "Аракетти жокко чыгаруу",
- "İşleniyor": "Иштетилүүдө"
+ "İşleniyor": "Иштетилүүдө",
+ "Desteklenen siteler": "Колдоого алынган сайттар",
+ "Site ara": "Сайт издөө",
+ "Popüler": "Популярдуу",
+ "Diğer siteler": "Башка сайттар",
+ "Sonuç yok": "Натыйжа жок",
+ "Logolar sahiplerinin ticari markalarıdır. Simgeler: Simple Icons (CC0).": "Логотиптер ээлеринин соода белгилери болуп саналат. Иконкалар: Simple Icons (CC0).",
+ "{0} indiriliyor…": "{0} жүктөлүүдө…",
+ "İndiriliyor…": "Жүктөлүүдө…",
+ "Dönüştürme yapılıyor…": "Өзгөртүлүүдө…",
+ "~{0} sn kaldı": "~{0} сек калды",
+ "~{0} dk {1} sn kaldı": "~{0} мүн {1} сек калды",
+ "~{0} dk kaldı": "~{0} мүн калды",
+ "~{0} sa {1} dk kaldı": "~{0} саат {1} мүн калды"
 }

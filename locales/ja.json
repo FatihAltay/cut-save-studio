@@ -781,5 +781,18 @@
   "Çıktı ayarları": "出力設定",
   "Çıktı klasörünü seç": "出力フォルダーを選択",
   "İşlemi iptal et": "処理をキャンセル",
-  "İşleniyor": "処理中"
+  "İşleniyor": "処理中",
+  "Desteklenen siteler": "対応サイト",
+  "Site ara": "サイトを検索",
+  "Popüler": "人気",
+  "Diğer siteler": "その他のサイト",
+  "Sonuç yok": "結果なし",
+  "Logolar sahiplerinin ticari markalarıdır. Simgeler: Simple Icons (CC0).": "ロゴは各所有者の商標です。アイコン: Simple Icons (CC0)。",
+  "{0} indiriliyor…": "{0} をダウンロード中…",
+  "İndiriliyor…": "ダウンロード中…",
+  "Dönüştürme yapılıyor…": "変換中…",
+  "~{0} sn kaldı": "残り約{0}秒",
+  "~{0} dk {1} sn kaldı": "残り約{0}分{1}秒",
+  "~{0} dk kaldı": "残り約{0}分",
+  "~{0} sa {1} dk kaldı": "残り約{0}時間{1}分"
 }

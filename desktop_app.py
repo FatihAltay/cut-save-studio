@@ -20,6 +20,8 @@ def create_app(studio=None):
         install_split_scroll(app)
         from modern_pixel_studio import install as install_pixel_studio
         install_pixel_studio(app)
+        from modern_supported_sites import install as install_sites
+        install_sites(app)
     except Exception:
         app.destroy()
         raise

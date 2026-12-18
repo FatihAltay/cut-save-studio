@@ -767,5 +767,18 @@
  "Çıktı ayarları": "Chiqish sozlamalari",
  "Çıktı klasörünü seç": "Chiqish jildini tanlash",
  "İşlemi iptal et": "Amalni bekor qilish",
- "İşleniyor": "Ishlanmoqda"
+ "İşleniyor": "Ishlanmoqda",
+ "Desteklenen siteler": "Qo'llab-quvvatlanadigan saytlar",
+ "Site ara": "Sayt qidirish",
+ "Popüler": "Ommabop",
+ "Diğer siteler": "Boshqa saytlar",
+ "Sonuç yok": "Natija yo'q",
+ "Logolar sahiplerinin ticari markalarıdır. Simgeler: Simple Icons (CC0).": "Logotiplar o'z egalarining savdo belgilaridir. Ikonkalar: Simple Icons (CC0).",
+ "{0} indiriliyor…": "{0} yuklab olinmoqda…",
+ "İndiriliyor…": "Yuklab olinmoqda…",
+ "Dönüştürme yapılıyor…": "Konvertatsiya qilinmoqda…",
+ "~{0} sn kaldı": "~{0} soniya qoldi",
+ "~{0} dk {1} sn kaldı": "~{0} daq {1} soniya qoldi",
+ "~{0} dk kaldı": "~{0} daq qoldi",
+ "~{0} sa {1} dk kaldı": "~{0} soat {1} daq qoldi"
 }

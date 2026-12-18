@@ -35,7 +35,7 @@ try:
     assert not visible(panel.recover_button), 'recovery button shown with an empty journal'
 
     # Audio-only source: no crash, clear status, start enabled, cuts blocked.
-    app.after(100, lambda: panel.url.set(AUDIO))
+    app.after(100, lambda: (panel.url.set(AUDIO), panel.resolve_now()))  # Resolve button
     wait_for(lambda: bool(panel.metadata) or bool(errors))
     assert not errors, errors
     assert panel.metadata and panel.audio_only, (panel.status.cget('text'), panel.metadata and panel.metadata.get('quality'))
@@ -58,7 +58,7 @@ try:
     print('AUDIO_ONLY_PASS', files[0].name, files[0].stat().st_size, flush=True)
 
     # Single-rate video: FPS menu hidden; a real choice shows it again.
-    app.after(100, lambda: panel.url.set(VIDEO))
+    app.after(100, lambda: (panel.url.set(VIDEO), panel.resolve_now()))
     wait_for(lambda: bool(panel.metadata) and not panel.audio_only or bool(errors))
     assert not errors, errors
     assert not panel.audio_only

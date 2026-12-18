@@ -47,6 +47,6 @@ assert calls == {'decode': 1, 'count_frames': 1}, calls          # web/hosted pa
 rows.append(('web_Auto', calls, result['method']))
 assert parallel_fetch.workers_for('https://rr1---sn-x.googlevideo.com/videoplayback') == parallel_fetch.WORKERS
 from web.download_recovery import TRANSPORT_OPTIONS
-assert TRANSPORT_OPTIONS['concurrent_fragment_downloads'] == 4
+assert TRANSPORT_OPTIONS['concurrent_fragment_downloads'] == 8
 for row in rows: print('PASS', *row)
-print('PASS youtube_parallel_ranges', parallel_fetch.WORKERS, 'hls_fragments 4')
+print('PASS youtube_parallel_ranges', parallel_fetch.WORKERS, 'hls_fragments 8')

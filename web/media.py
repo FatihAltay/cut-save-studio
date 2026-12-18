@@ -35,7 +35,54 @@ def inspect(path, owner, *, max_pixels=MAX_PIXELS, enforce_upload_size=True):
             'fps': v.get('avg_frame_rate'), 'video_codec': v['codec_name'], 'has_audio': bool(audios),
             'audio_codec':audios[0]['codec_name'] if audios else None,'format_name':data['format']['format_name']}
 
+def _packet_index(path, owner, metadata):
+    """(pts, last duration) from the demuxer alone, or None to decode instead.
+
+    Desktop cuts of a downloaded video: decoding every frame only to read its
+    timestamp took 6-8 minutes for a 10-minute 4K60 AV1 file. Every video
+    packet of these files is one frame, so the sorted presentation times of
+    the non-discarded packets are the frame times; reading them needs no
+    decoder. Any doubt (missing or repeated times, a length that does not
+    match the container) falls back to the decoded index.
+    """
+    cmd = [media_engine('ffprobe'), '-v', 'error', '-protocol_whitelist', 'file,pipe',
+           '-format_whitelist', 'mov,matroska,webm,avi', '-select_streams', 'v:0', '-show_packets',
+           '-show_entries', 'packet=pts_time,duration_time,flags', '-of', 'json', str(path)]
+    with tempfile.NamedTemporaryFile(prefix='.scs-index-', dir=Path(path).parent) as output, tempfile.NamedTemporaryFile(prefix='.scs-index-', dir=Path(path).parent) as errors:
+        process = owner._start(cmd, stdout=output, stderr=errors)
+        while process.poll() is None:
+            if output.tell() > INDEX_BYTES:
+                process.terminate(); process.wait(); return None
+            time.sleep(.02)
+        if owner.cancelled.is_set(): raise RenderCancelled()
+        if process.returncode or output.tell() > INDEX_BYTES: return None
+        output.seek(0)
+        try: packets = json.load(output).get('packets') or []
+        except ValueError: return None
+    try:
+        kept = sorted((float(p['pts_time']), float(p.get('duration_time') or 0)) for p in packets if 'D' not in p.get('flags', ''))
+    except (KeyError, ValueError):
+        return None
+    if len(kept) < 2 or any(b[0] - a[0] <= 1e-9 for a, b in zip(kept, kept[1:])):
+        return None
+    pts = tuple(t for t, _ in kept)
+    final = kept[-1][1] or (pts[-1] - pts[-2])
+    duration = float(metadata.get('duration') or 0)
+    if final <= 0 or (duration and abs(pts[-1] + final - pts[0] - duration) > 1.0):
+        return None
+    return pts, final
+
+
 def exact_source(path, owner, metadata):
+    index = _packet_index(path, owner, metadata) if getattr(owner, 'quick_verify', False) else None
+    if index:
+        pts, final_duration = index
+        stat = Path(path).stat()
+        model = EditSource('upload', str(path), pts, pts[-1]+final_duration, metadata['width'],
+                           metadata['height'], metadata['has_audio'], metadata['video_codec'], metadata['fps'],
+                           stat.st_size, stat.st_mtime_ns)
+        model.validate()
+        return model
     cmd = [media_engine('ffprobe'), '-v', 'error', '-protocol_whitelist', 'file,pipe',
            '-format_whitelist', 'mov,matroska,webm,avi', '-select_streams', 'v:0', '-show_frames',
            '-show_entries', 'frame=best_effort_timestamp_time,duration_time,pkt_duration_time', '-of', 'json', str(path)]

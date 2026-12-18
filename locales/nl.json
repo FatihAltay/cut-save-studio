@@ -720,5 +720,18 @@
   "Çıktı ayarları": "Uitvoerinstellingen",
   "Çıktı klasörünü seç": "Uitvoermap kiezen",
   "İşlemi iptal et": "Bewerking annuleren",
-  "İşleniyor": "Verwerken"
+  "İşleniyor": "Verwerken",
+  "Desteklenen siteler": "Ondersteunde websites",
+  "Site ara": "Websites zoeken",
+  "Popüler": "Populair",
+  "Diğer siteler": "Andere websites",
+  "Sonuç yok": "Geen resultaten",
+  "Logolar sahiplerinin ticari markalarıdır. Simgeler: Simple Icons (CC0).": "Logo's zijn handelsmerken van hun eigenaren. Pictogrammen: Simple Icons (CC0).",
+  "{0} indiriliyor…": "{0} downloaden…",
+  "İndiriliyor…": "Downloaden…",
+  "Dönüştürme yapılıyor…": "Converteren…",
+  "~{0} sn kaldı": "~{0} s resterend",
+  "~{0} dk {1} sn kaldı": "~{0} min {1} s resterend",
+  "~{0} dk kaldı": "~{0} min resterend",
+  "~{0} sa {1} dk kaldı": "~{0} u {1} min resterend"
 }

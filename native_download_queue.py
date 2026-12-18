@@ -7,12 +7,19 @@ from edit_engine import RenderCancelled
 
 class DownloadQueue(LocalEditQueue):
     def __init__(self,root=None):super().__init__(root or modern_preference_file('download-queue.json').parent/'download-queue')
+    @staticmethod
+    def digest(path):
+        # The queued source is a hard link of the file the session just hashed;
+        # an unchanged file is not read again in this process.
+        from file_hash_cache import sha256
+        return sha256(path)
     def add(self,source,specs,destination,thumbnail=None):
         if len(self.pending())>=64:raise ValueError('native_queue_limit_64')
         size=source.stat().st_size
         # Free desktop edition: no size cap; the source is hard-linked when possible.
         jid=uuid.uuid4().hex;folder=self.root/jid;folder.mkdir();saved=folder/('source'+source.suffix)
-        try:os.link(source,saved)
+        from file_hash_cache import link
+        try:link(source,saved)
         except OSError:
             if shutil.disk_usage(folder).free<size+512*1024**2:raise ValueError('insufficient_disk_space')
             shutil.copy2(source,saved)

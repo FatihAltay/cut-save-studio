@@ -75,13 +75,33 @@ class DownloadSpec(BaseModel):
         if self.audio_format=='MP3' and self.media_kind=='audio' and self.audio_sample_rate==96000:raise ValueError('invalid_audio_sample_rate')
         return self
 
+def av1_playable():
+    """This computer can play AV1 (av1_transcode measures and caches it); unknown counts as yes."""
+    try:
+        from av1_transcode import device_can_play_av1
+        return bool(device_can_play_av1())
+    except Exception:
+        return True
+
+def prefer_av1(spec):
+    """4K and above download the AV1 stream (half the size of VP9).
+
+    A chosen video codec other than AV1 is converted after the download. With
+    the codec left on Auto on a computer that cannot play AV1, VP9 is taken
+    directly instead: downloading it is faster than converting a 4K AV1 file.
+    """
+    from web.download_quality import AV1_FROM
+    if not spec.resolution or spec.resolution<AV1_FROM:return False
+    return spec.video_codec!='Auto' or av1_playable()
+
 def selection(metadata,*,premium=False,**values):
+    avoid_av1=bool(values.pop('avoid_av1',False))  # set by download_output_plan.source_preference
     spec=DownloadSpec(inspect_job='0'*32,**values)
     if spec.media_kind=='audio':
         if metadata.get('has_audio') is False:raise ValueError('source_has_no_audio')
         if spec.time_cuts and (not metadata.get('duration') or any(c.end_seconds>metadata['duration'] for c in spec.time_cuts)):raise ValueError('cut_out_of_range')
         return spec,[]
-    fs=candidates(metadata,spec.resolution,spec.fps,spec.format_id,spec.container,premium=premium)
+    fs=candidates(metadata,spec.resolution,spec.fps,spec.format_id,spec.container,premium=premium,prefer_av1=not avoid_av1 and prefer_av1(spec))
     caps=catalog(metadata)['containers']
     if spec.container=='Auto':
         if spec.video_codec!=spec.audio_codec or spec.video_codec!='Auto':raise ValueError('select_container_for_codec')
@@ -103,7 +123,14 @@ def action(job,owner,url,operation,format_id=None,**extra):
     job['stage']='url-inspect' if operation=='inspect' else 'url-download'
     command=([sys.executable,'--scs-url-worker',str(spec)] if getattr(sys,'frozen',False) else [sys.executable,'-I',str(Path(__file__).with_name('url_worker.py')),str(spec)])
     with (folder/'download.stderr.log').open('wb') as err:
-        process=owner._start(command,stdout=subprocess.DEVNULL,stderr=err,start_new_session=os.name!='nt')
+        process=None
+        if getattr(owner,'spare_workers',False):
+            # Desktop: a worker that already loaded yt-dlp takes this job (~2 s sooner).
+            from web import spare_worker
+            process=owner.adopt_worker(spare_worker.take(spec))
+            owner.warm_worker()
+        if process is None:
+            process=owner._start(command,stdout=subprocess.DEVNULL,stderr=err,start_new_session=os.name!='nt')
         deadline=time.monotonic()+(120 if operation in ('inspect','channel') else 600)
         while process.poll() is None:
             if hasattr(owner,'output_limit_bytes') and time.monotonic()>deadline:

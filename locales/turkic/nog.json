@@ -767,5 +767,18 @@
  "Çıktı ayarları": "Шыгыс параметрлери",
  "Çıktı klasörünü seç": "Шыгыс папкасын сайлав",
  "İşlemi iptal et": "Ислевди болдырмав",
- "İşleniyor": "Исленеди"
+ "İşleniyor": "Исленеди",
+ "Desteklenen siteler": "Ярайтаган сайтлар",
+ "Site ara": "Сайт излев",
+ "Popüler": "Популяр",
+ "Diğer siteler": "Баска сайтлар",
+ "Sonuç yok": "Натийже йок",
+ "Logolar sahiplerinin ticari markalarıdır. Simgeler: Simple Icons (CC0).": "Логотиплер оьз иелерининъ товар белгилери болады. Иконкалар: Simple Icons (CC0).",
+ "{0} indiriliyor…": "{0} юкленеди…",
+ "İndiriliyor…": "Юкленеди…",
+ "Dönüştürme yapılıyor…": "Оьзгертиледи…",
+ "~{0} sn kaldı": "~{0} сек калды",
+ "~{0} dk {1} sn kaldı": "~{0} мин {1} сек калды",
+ "~{0} dk kaldı": "~{0} мин калды",
+ "~{0} sa {1} dk kaldı": "~{0} саь {1} мин калды"
 }

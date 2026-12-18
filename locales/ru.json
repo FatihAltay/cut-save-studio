@@ -720,5 +720,18 @@
   "Çıktı ayarları": "Настройки вывода",
   "Çıktı klasörünü seç": "Выбрать папку вывода",
   "İşlemi iptal et": "Отменить операцию",
-  "İşleniyor": "Обработка"
+  "İşleniyor": "Обработка",
+  "Desteklenen siteler": "Поддерживаемые сайты",
+  "Site ara": "Поиск сайтов",
+  "Popüler": "Популярные",
+  "Diğer siteler": "Другие сайты",
+  "Sonuç yok": "Нет результатов",
+  "Logolar sahiplerinin ticari markalarıdır. Simgeler: Simple Icons (CC0).": "Логотипы являются товарными знаками их владельцев. Значки: Simple Icons (CC0).",
+  "{0} indiriliyor…": "Загрузка {0}…",
+  "İndiriliyor…": "Загрузка…",
+  "Dönüştürme yapılıyor…": "Конвертация…",
+  "~{0} sn kaldı": "осталось ~{0} с",
+  "~{0} dk {1} sn kaldı": "осталось ~{0} мин {1} с",
+  "~{0} dk kaldı": "осталось ~{0} мин",
+  "~{0} sa {1} dk kaldı": "осталось ~{0} ч {1} мин"
 }

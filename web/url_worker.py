@@ -23,14 +23,14 @@ def fast_download(ydl,spec,folder,progress_file):
     Returns the info dict, or None when yt-dlp's own downloader should be used
     (manifests, unknown size, servers without Range support, any failure).
     """
-    from web.parallel_fetch import fetch,RangeUnsupported
+    from web.parallel_fetch import fetch,RangeUnsupported,denied
     import copy
     try:
         # One extraction per worker: the separate audio download re-selects its
         # format from the same extractor result instead of asking YouTube again.
         raw=getattr(ydl,'_scs_raw_info',None)
         if raw is None:
-            raw=ydl.extract_info(spec['url'],download=False,process=False)
+            raw=fresh_inspection(spec,folder) or ydl.extract_info(spec['url'],download=False,process=False)
             ydl._scs_raw_info=raw
         info=ydl.process_ie_result(copy.deepcopy(raw),download=False)
     except Exception:
@@ -41,17 +41,86 @@ def fast_download(ydl,spec,folder,progress_file):
         return None
     path=Path(ydl.prepare_filename(info)).resolve()
     if path.parent!=folder.resolve() or path.exists():return None
+    if spec.get('operation')=='download' and info.get('acodec')=='none' and not getattr(ydl,'_scs_audio',None):
+        early_audio(ydl,spec,folder,info)
     def report(done,total):
         progress_file.write_text(json.dumps({'downloaded':done,'total':total}),encoding='utf-8')
     try:
         validate_url(info['url'])
         fetch(ydl.urlopen,info['url'],info.get('http_headers') or {},path,info.get('filesize'),progress=report)
-    except Exception:
+    except Exception as error:
         for leftover in (path,path.with_name(path.name+'.part')):
             try:leftover.unlink()
             except OSError:pass
+        if denied(error) and youtube_source(spec['url']):
+            # yt-dlp's own downloader would ask for the same refused URL and fail
+            # again after several seconds. Fail now; transient_retry extracts
+            # fresh URLs in a new worker.
+            raise
         return None
     return info
+
+REUSE_MARGIN_SECONDS=30*60
+
+def fresh_inspection(spec,folder):
+    """This session's YouTube inspection result while every media URL stays valid.
+
+    Asking YouTube again costs 2-3 s per export. The saved result is used only
+    when each format URL's own ``expire`` time is at least 30 minutes away;
+    otherwise (or for any parse problem) the worker extracts anew. A refused
+    URL raises, and the session's retry runs a new worker without this file.
+    """
+    if not (spec.get('reuse_info') and youtube_source(spec['url'])):return None
+    import time
+    from urllib.parse import urlsplit,parse_qs
+    try:
+        info=json.loads((folder/'source-info.json').read_text(encoding='utf-8'))
+        formats=info['formats']
+        expires=[int(parse_qs(urlsplit(str(f['url'])).query)['expire'][0]) for f in formats if f.get('protocol') in ('http','https')]
+    except (OSError,ValueError,KeyError,TypeError,IndexError):
+        return None
+    if info.get('_type','video')!='video' or not expires or min(expires)-time.time()<REUSE_MARGIN_SECONDS:return None
+    for key in ('requested_formats','requested_downloads','requested_subtitles'):info.pop(key,None)
+    return info
+
+def pick_audio(info,spec):
+    """Separate audio format for a video-only selection, or None."""
+    audio=[f for f in info.get('formats',[]) if f.get('vcodec')=='none' and f.get('acodec') not in (None,'none') and f.get('protocol') in ('http','https','m3u8_native')]
+    if not audio:return None
+    from web.download_quality import audio_compatible
+    compatible=lambda f:audio_compatible(spec.get('preferred_container'),f.get('acodec'))
+    if spec.get('preview'):
+        # Preview proxy: the smallest compatible audio is plenty.
+        return next((f for f in audio if compatible(f)),audio[0])
+    return next((f for f in reversed(audio) if compatible(f)),audio[-1])
+
+def early_audio(ydl,spec,folder,info):
+    """Fetch the separate audio file while the video downloads.
+
+    Only plain HTTP(S) audio with a safe extension; the result is used only
+    when it is the same format the sequential step would pick. Any failure
+    leaves the sequential download (unchanged) to do the work.
+    """
+    import threading
+    from web.parallel_fetch import fetch
+    selected=pick_audio(info,spec)
+    if not selected or selected.get('protocol') not in ('http','https') or not selected.get('url'):return
+    ext=str(selected.get('ext') or '')
+    if not re.fullmatch(r'[a-z0-9]{1,5}',ext):return
+    target=(folder/f'audio.{ext}').resolve()
+    if target.parent!=folder.resolve() or target.exists():return
+    state={'format_id':str(selected.get('format_id')),'path':target,'ok':False}
+    def run():
+        try:
+            validate_url(selected['url'])
+            fetch(ydl.urlopen,selected['url'],selected.get('http_headers') or {},target,selected.get('filesize'))
+            state['ok']=True
+        except Exception:
+            for leftover in (target,target.with_name(target.name+'.part')):
+                try:leftover.unlink()
+                except OSError:pass
+    state['thread']=threading.Thread(target=run,daemon=True);state['thread'].start()
+    ydl._scs_audio=state
 
 def media_download(ydl,spec,folder):
     return fast_download(ydl,spec,folder,folder/'download-progress.json') or download_info(ydl,spec,folder)
@@ -266,14 +335,16 @@ def main():
             output['file']=path.name
             output['selected_format_id']=info.get('format_id')
             if info.get('acodec')=='none':
-                audio=[f for f in info.get('formats',[]) if f.get('vcodec')=='none' and f.get('acodec') not in (None,'none') and f.get('protocol') in ('http','https','m3u8_native')]
-                if not audio:
+                selected=pick_audio(info,spec)
+                if not selected:
                     (folder/'download-result.json').write_text(json.dumps(output,ensure_ascii=False),encoding='utf-8');return
-                from web.download_quality import audio_compatible
-                selected=next((f for f in reversed(audio) if audio_compatible(spec.get('preferred_container'),f.get('acodec'))),audio[-1])
-                if spec.get('preview'):
-                    # Preview proxy: the smallest compatible audio is plenty.
-                    selected=next((f for f in audio if audio_compatible(spec.get('preferred_container'),f.get('acodec'))),audio[0])
+                early=getattr(ydl,'_scs_audio',None)
+                if early:
+                    early['thread'].join()
+                    if early['ok'] and early['format_id']==str(selected['format_id']) and early['path'].is_file():
+                        output['audio_file']=early['path'].name
+                        (folder/'download-result.json').write_text(json.dumps(output,ensure_ascii=False),encoding='utf-8');return
+                    early['path'].unlink(missing_ok=True)
                 ydl.params['format']=selected['format_id']
                 # yt-dlp compiles this selector at construction; changing params
                 # alone leaves the previous video selector active.
@@ -285,7 +356,47 @@ def main():
                 output['audio_file']=audio_path.name
         (folder/'download-result.json').write_text(json.dumps(output,ensure_ascii=False),encoding='utf-8')
 
+def _exit_with_app(pid):
+    """The spare ends as soon as the app process ends (even mid-import or mid-job)."""
+    import os, threading
+    try:pid=int(pid)
+    except (TypeError,ValueError):return
+    def watch():
+        if os.name=='nt':
+            import ctypes
+            k=ctypes.windll.kernel32
+            handle=k.OpenProcess(0x00100000,False,pid)  # SYNCHRONIZE
+            if not handle:os._exit(0)
+            k.WaitForSingleObject(handle,0xFFFFFFFF)
+        else:
+            import time
+            while True:
+                try:os.kill(pid,0)
+                except OSError:break
+                time.sleep(1)
+        os._exit(0)  # like a fresh worker in the app job object: nothing outlives the app
+    threading.Thread(target=watch,daemon=True).start()
+
+
+def wait_for_job():
+    """Spare worker (web.spare_worker): load yt-dlp now, then wait for a job path on stdin."""
+    import os
+    _exit_with_app(os.environ.get('SCS_SPARE_PARENT'))
+    import ytdlp_component
+    ytdlp_component.apply()
+    import yt_dlp  # noqa: F401  (the expensive part, done before the link arrives)
+    import web.js_runtime, web.download_errors, web.network_guard  # noqa: F401
+    line=sys.stdin.buffer.readline().decode('utf-8','replace').strip()
+    path=Path(line) if line else None
+    if path is None or path.name!='url-request.json' or not path.is_file():sys.exit(0)
+    log=os.open(str(path.parent/'download.stderr.log'),os.O_WRONLY|os.O_CREAT|os.O_APPEND)
+    try:os.dup2(log,2)
+    except OSError:pass
+    sys.stderr=open(log,'w',encoding='utf-8',errors='replace',buffering=1,closefd=False)
+    sys.argv=[sys.argv[0],str(path)]
+
 def run():
+    if len(sys.argv)==2 and sys.argv[1]=='--spare':wait_for_job()
     try:main()
     except Exception as exc:
         # No credentials/URL query tokens in public errors. Full diagnostic stderr

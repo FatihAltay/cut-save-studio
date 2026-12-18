@@ -767,5 +767,18 @@
  "Çıktı ayarları": "Чыгыштыҥ тургузулары",
  "Çıktı klasörünü seç": "Чыгыштыҥ папказын талда",
  "İşlemi iptal et": "Ишти јок эт",
- "İşleniyor": "Иштелип јат"
+ "İşleniyor": "Иштелип јат",
+ "Desteklenen siteler": "Јарамыкту сайттар",
+ "Site ara": "Сайт бедире",
+ "Popüler": "Јарлу",
+ "Diğer siteler": "Ӧскӧ сайттар",
+ "Sonuç yok": "Турулта јок",
+ "Logolar sahiplerinin ticari markalarıdır. Simgeler: Simple Icons (CC0).": "Логотиптер ээлериниҥ товар темдектери болуп јат. Иконкалар: Simple Icons (CC0).",
+ "{0} indiriliyor…": "{0} јӱктелип јат…",
+ "İndiriliyor…": "Јӱктелип јат…",
+ "Dönüştürme yapılıyor…": "Солылып јат…",
+ "~{0} sn kaldı": "~{0} сек арткан",
+ "~{0} dk {1} sn kaldı": "~{0} мин {1} сек арткан",
+ "~{0} dk kaldı": "~{0} мин арткан",
+ "~{0} sa {1} dk kaldı": "~{0} саат {1} мин арткан"
 }

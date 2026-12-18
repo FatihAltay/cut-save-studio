@@ -21,7 +21,7 @@ def wait_for(predicate,seconds=65):
 try:
  app.geometry('1300x880')
  app.after(300,lambda:app.sekme_degistir('indir'))
- app.after(600,lambda:panel.url.set(url))
+ app.after(600,lambda:(panel.url.set(url),panel.resolve_now()))  # Resolve button: the result shows when pressed
  wait_for(lambda:bool(panel.metadata))
  assert panel.metadata,(panel.status.cget('text'),errors)
  assert panel.metadata['duration']>0
