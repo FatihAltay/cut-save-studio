@@ -87,6 +87,46 @@ def hardware_section(panel, body):
     panel.help(body, 'NVIDIA, Intel veya AMD kartla dışa aktarma çok hızlanır. Kesim sınırları ve doğrulama değişmez; dosya boyutu biraz büyüyebilir.')
 
 
+def mascot_section(panel, body):
+    import tkinter
+    import desktop_mascot as dm
+    import mascot_sprites
+    from localization import tr
+    if not dm.SUPPORTED:
+        return
+    panel.heading(body, 'Kedi')
+    prefs = dm.settings()
+    show = ctk.CTkCheckBox(body, text='Kediyi göster')
+    roam = ctk.CTkCheckBox(body, text='Kendi kendine gezinsin')
+    sound = ctk.CTkCheckBox(body, text='Kedi sesleri')
+    if prefs['enabled']:
+        show.select()
+    if prefs['roam']:
+        roam.select()
+    if prefs.get('sound', True):
+        sound.select()
+    labels = mascot_sprites.labels()
+    names = [tr(v) for v in labels.values()]
+    keys = list(labels)
+    pick = ctk.CTkOptionMenu(body, values=names)
+    pick.set(names[keys.index(prefs['cat'])] if prefs['cat'] in keys else names[0])
+
+    def apply(*_):
+        cat = keys[names.index(pick.get())] if pick.get() in names else prefs['cat']
+        dm.save_settings(enabled=bool(show.get()), roam=bool(roam.get()), sound=bool(sound.get()), cat=cat)
+        mascot = getattr(tkinter._default_root, 'mascot', None)
+        if mascot is not None:
+            mascot.prefs = dm.settings(); mascot.last_drawn = None
+    show.configure(command=apply); roam.configure(command=apply); sound.configure(command=apply); pick.configure(command=apply)
+    show.pack(anchor='w', padx=8, pady=4)
+    roam.pack(anchor='w', padx=8, pady=4)
+    sound.pack(anchor='w', padx=8, pady=4)
+    pick.pack(fill='x', padx=8, pady=4)
+    panel.help(body, 'Kedi çizimleri: Pet Cats Pack, LuizMelo (CC0). Kediye tıklayınca işler, sağ tıklayınca seçenekler açılır.')
+    panel.help(body, 'Miyav ve mırlama: Cat Purr & Meow, Kerzoven (CC0).')
+    panel.help(body, RawText('Cat Pur Purring Snoring Sleeping Beautiful Real Sounds Of My Kitty by DudeAwesome -- https://freesound.org/s/790281/ -- License: Attribution 4.0'))
+
+
 def update_section(panel, body):
     import app_update
     from app_version import RELEASE_REPOSITORY
@@ -178,7 +218,7 @@ def seek_section(panel, body):
 
 
 def install(panel, body):
-    for section in (seek_section, component_section, hardware_section, update_section, feedback_section, support_section):
+    for section in (seek_section, component_section, hardware_section, mascot_section, update_section, feedback_section, support_section):
         try:
             section(panel, body)
         except Exception:

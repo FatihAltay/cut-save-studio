@@ -7,7 +7,12 @@ os.environ.update(LOCALAPPDATA=str(OUT/'local'),APPDATA=str(OUT/'roaming'),SCS_D
 spec=importlib.util.spec_from_file_location('dev_launch',ROOT/'development/run_dev.py');mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
 from desktop_app import create_app
 app=create_app(mod.studio);errors=[];app.report_callback_exception=lambda t,v,tb:errors.append(str(v))
-def pump():app.after(300,app.quit);app.mainloop()
+def pump():
+ # A quit that fires during CTk's first draw is lost when mainloop() enters Tk's
+ # loop (see test_unified_locales); keep asking until the loop really returned.
+ timer=[None]
+ def stop():app.quit();timer[0]=app.after(50,stop)
+ timer[0]=app.after(300,stop);app.mainloop();app.after_cancel(timer[0])
 try:
  app.state('normal');app.geometry('1300x880+20+20');pump()
  assert app.panel_edit is None and not app.f_nav_edit.winfo_ismapped()

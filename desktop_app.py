@@ -37,4 +37,11 @@ def create_app(studio=None):
         # first tick cannot move anything after the window is shown.
         hooks.append(polish.settle_once)
     reveal_when_settled(app, before_show=hooks)
+    # The cat mascot is decoration: it must never stop the app from starting.
+    try:
+        from desktop_mascot import install as install_mascot
+        install_mascot(app)
+    except Exception:
+        import logging
+        logging.getLogger(__name__).exception('mascot not started')
     return app

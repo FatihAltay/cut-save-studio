@@ -38,18 +38,9 @@ EXCLUDE_FILES = {
     '.dockerignore',
     'web/.env.example',
 }
-# Public copies drop their Classic mentions; each old text must still be present.
-PUBLIC_EDITS = {
-    'README.md': [('.venv\\Scripts\\python SaveCutStudio_Classic.py         # Klasik\n', '')],
-    'CONTRIBUTING.md': [
-        ('4. Klasik arayüz (`classic_ui/`) bilerek dondurulmuştur; yalnız hata düzeltmeleri kabul edilir.\n', ''),
-        ('5. Pull request', '4. Pull request')],
-    '.github/workflows/desktop-smoke.yml': [("      - 'classic_ui/**'\n", '')],
-    'DESKTOP_RELEASE.md': [('Classic is frozen. Advertising', 'Advertising')],
-    'development/FILE_DROP_ACCEPTANCE.md': [
-        ('The packaged Modern desktop is covered. The frozen `classic_ui` reference was not\nchanged. Native',
-         'The packaged Modern desktop is covered. Native')],
-}
+# Classic now lives in its own folder outside this tree (owner, 18 Dec 2026);
+# its mentions were removed from the sources, so no public edits remain.
+PUBLIC_EDITS = {}
 CLASSIC_CODE = re.compile(r'SaveCutStudio_Classic|classic_ui|classic_shared')
 SELF = 'development/export_public_tree.py'  # contains the secret patterns themselves
 SECRET = re.compile(r'(AIza[0-9A-Za-z_-]{30,}|sk_live_|ghp_[0-9A-Za-z]{30}|github_pat_|-----BEGIN [A-Z ]*PRIVATE KEY'
