@@ -65,6 +65,46 @@ def save_settings(**values):
     return data
 
 
+# ---------------------------------------------------------------- window owner
+def own(window, app):
+    """Make window owned by the app's main window (Windows), so it always stays
+    above the app, hides with it and never floats over other programs. Tk's
+    transient() does not do this for borderless (overrideredirect) windows:
+    without it the cat went behind the main window whenever that was clicked."""
+    if not SUPPORTED:
+        return False
+    try:
+        import ctypes
+        user = ctypes.windll.user32
+        user.GetWindow.restype = ctypes.c_void_p
+        child = user.GetAncestor(window.winfo_id(), 2)
+        owner = user.GetAncestor(app.winfo_id(), 2)
+        if not child or not owner:
+            return False
+        if user.GetWindow(child, 4) != owner:            # GW_OWNER
+            user.SetWindowLongPtrW(child, -8, owner)       # GWLP_HWNDPARENT sets the owner
+            # HWND_TOP, no move/size/activation: above the main window at once.
+            user.SetWindowPos(child, 0, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010)
+        return user.GetWindow(child, 4) == owner
+    except Exception:
+        return False
+
+
+# ---------------------------------------------------------------- diagnostics
+def log(message):
+    """A small text log (mascot.log next to the settings) to see what the cat did on a real desktop."""
+    try:
+        from platform_compat import modern_preference_file
+        path = Path(modern_preference_file('mascot.log'))
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if path.is_file() and path.stat().st_size > 256 * 1024:
+            path.write_text('', encoding='utf-8')
+        with path.open('a', encoding='utf-8') as fh:
+            fh.write(time.strftime('%Y-%m-%d %H:%M:%S ') + message + '\n')
+    except OSError:
+        pass
+
+
 # ---------------------------------------------------------------- sound
 def meow_sounds():
     return sorted((mascot_sprites.folder() / 'sounds').glob('*.wav'))
@@ -282,7 +322,12 @@ class Mascot:
         self.last_drawn = None
         self.visible = False
         self.tick_count = 0
+        self.anchor = None
+        self.jump_target = None
+        self.owned = False
+        log(f'start cat={self.prefs.get("cat")} enabled={self.prefs.get("enabled")} home={self.prefs.get("home")}')
         self.top.after(600, self.tick)
+        self.top.after(700, self.ride_tick)
 
     # -- geometry -------------------------------------------------------
     def dpi(self):
@@ -327,20 +372,36 @@ class Mascot:
         _, _, w, h = self.client()
         return self.clamp(w - int(140 * d), h - int(10 * d))
 
-    def perches(self):
-        """Top edges of visible interface elements the cat can stand on: [(y, x0, x1)]."""
+    def band(self, widget):
+        """Vertical range (window client pixels) where widget is really visible:
+        scrolled pages clip it to their canvas."""
+        ay = self.app.winfo_rooty()
+        top, bottom = 0, self.app.winfo_height()
+        w = widget
+        while w is not None and w is not self.app:
+            try:
+                if w.winfo_class() == 'Canvas':
+                    y = w.winfo_rooty() - ay
+                    top, bottom = max(top, y), min(bottom, y + w.winfo_height())
+            except tk.TclError:
+                break
+            w = getattr(w, 'master', None)
+        return top, bottom
+
+    def perches(self, fresh=False):
+        """Top edges of visible interface elements the cat can stand on: [(y, x0, x1, widget)]."""
         now = time.monotonic()
-        if now - self.perch_cache[0] < 1.0:
+        if not fresh and now - self.perch_cache[0] < 0.25:
             return self.perch_cache[1]
         ax, ay, w, h = self.client()
         fw, fh = self.size
-        found = {}
+        result = []
         names = ('CTkFrame', 'CTkButton', 'CTkProgressBar', 'CTkEntry', 'CTkOptionMenu',
                  'CTkSegmentedButton', 'CTkTextbox', 'CTkScrollableFrame')
         stack = list(self.app.winfo_children())
         while stack:
             widget = stack.pop()
-            if widget is self.top:
+            if widget is self.top or (self.popup is not None and widget is self.popup.win):
                 continue
             try:
                 if not widget.winfo_ismapped():
@@ -353,26 +414,156 @@ class Mascot:
                 continue
             if ww < fw * 1.4 or y < fh + 6 or y > h - 2:
                 continue
-            x0 = max(fw // 2, x0 + fw // 3); x1 = min(w - fw // 2, x0 + ww - fw // 3)
-            if x1 - x0 < fw // 2:
+            top, bottom = self.band(widget)
+            if y < top + fh * 0.6 or y > bottom:
+                continue                                   # scrolled out of sight
+            a = max(fw // 2, x0 + fw // 3); b = min(w - fw // 2, x0 + ww - fw // 3)
+            if b - a < fw // 2:
                 continue
-            key = round(y / 4)
-            lo, hi = found.get(key, (x0, x1))
-            found[key] = (min(lo, x0), max(hi, x1))
-        result = sorted(((k * 4, a, b) for k, (a, b) in found.items()), key=lambda p: p[0])
-        result.append((h - 2, fw // 2, w - fw // 2))
-        self.perch_cache = (now, result[-40:])
-        return self.perch_cache[1]
+            result.append((y, a, b, widget))
+        result.sort(key=lambda p: p[0])
+        result = result[-60:] + [(h - 2, fw // 2, w - fw // 2, None)]
+        self.perch_cache = (now, result)
+        return result
+
+    def controls(self):
+        """Rectangles (window client pixels) of visible buttons, menus and entry fields."""
+        now = time.monotonic()
+        cache = getattr(self, 'controls_cache', (0, []))
+        if now - cache[0] < 0.5:
+            return cache[1]
+        ax, ay = self.app.winfo_rootx(), self.app.winfo_rooty()
+        rects = []
+        names = ('CTkButton', 'CTkOptionMenu', 'CTkEntry', 'CTkComboBox', 'CTkCheckBox', 'CTkSegmentedButton',
+                 'CTkSwitch', 'CTkSlider', 'CTkTextbox')
+        stack = list(self.app.winfo_children())
+        while stack:
+            widget = stack.pop()
+            if widget is self.top or (self.popup is not None and widget is self.popup.win):
+                continue
+            try:
+                if not widget.winfo_ismapped():
+                    continue
+                stack.extend(widget.winfo_children())
+                if type(widget).__name__ in names:
+                    x, y = widget.winfo_rootx() - ax, widget.winfo_rooty() - ay
+                    rects.append((x, y, x + widget.winfo_width(), y + widget.winfo_height()))
+            except tk.TclError:
+                continue
+        self.controls_cache = (now, rects)
+        return rects
+
+    def covers(self, x, y):
+        """How many controls the cat's body would cover standing at (x, y)."""
+        fw, fh = self.size
+        # The visible cat is narrower than its frame box; use its middle 70 %.
+        x0, x1, y0, y1 = x - fw * 0.35, x + fw * 0.35, y - fh * 0.85, y - 2
+        return sum(1 for a, b, c, d in self.controls() if a < x1 and c > x0 and b < y1 and d > y0)
+
+    def free_spot(self, a, b, y, prefer):
+        """An x on [a, b] where the cat covers no control, nearest to prefer (or None)."""
+        step = max(8, self.size[0] // 6)
+        xs = sorted(range(int(a), int(b) + 1, step), key=lambda v: abs(v - prefer))
+        for x in xs:
+            if not self.covers(x, y):
+                return x
+        return None
+
+    # -- riding on the element below ---------------------------------------
+    def attach(self):
+        """Remember the element under the cat's feet, so the cat moves with it when the page scrolls."""
+        x, y = self.feet
+        best = None
+        for py, a, b, widget in self.perches(fresh=True):
+            if abs(py - y) <= 5 and a - 4 <= x <= b + 4 and widget is not None:
+                # The widest element is the container; small children inside it get
+                # re-packed by the layout passes and would make the cat fall.
+                if best is None or (b - a) > (best[2] - best[1]):
+                    best = (py, a, b, widget)
+        if best is None:
+            self.anchor = None; return
+        wx = best[3].winfo_rootx() - self.app.winfo_rootx()
+        self.anchor = (best[3], x - wx, wx)
+
+    def ride(self):
+        """Follow the anchored element (page scrolled or relaid out); hop to a visible one when it leaves."""
+        anchor = getattr(self, 'anchor', None)
+        if anchor is None or self.mode in ('jump', 'fall', 'drag') or self.feet is None:
+            return
+        widget, dx, last_wx = anchor
+        try:
+            if not widget.winfo_ismapped():
+                raise tk.TclError
+            wx = widget.winfo_rootx() - self.app.winfo_rootx()
+            wy = widget.winfo_rooty() - self.app.winfo_rooty()
+        except tk.TclError:
+            # Layout passes unmap and re-pack elements for a moment: wait a little first.
+            lost = getattr(self, 'anchor_lost_at', None)
+            now = time.monotonic()
+            if lost is None:
+                self.anchor_lost_at = now; return
+            if now - lost < 0.4:
+                return
+            self.anchor_lost_at = None
+            # Really gone (tab switched, removed): another element at the same spot? Then stay.
+            self.attach()
+            if self.anchor is None and self.perch_of(*self.feet) is None:
+                self.fall_speed = 0; self.queue = [self.mode] + self.queue if self.mode not in ('walk', 'run') else self.queue
+                self.set_mode('fall', self.queue)
+            return
+        self.anchor_lost_at = None
+        x, y = self.feet
+        if self.mode in ('walk', 'run'):
+            x += wx - last_wx                               # keep walking on it
+        else:
+            x = wx + dx
+        self.anchor = (widget, x - wx, wx)
+        if abs(wy - y) > 0.5 or abs(x - self.feet[0]) > 0.5:
+            self.feet = (x, wy)
+        top, bottom = self.band(widget)
+        if wy < top + self.size[1] * 0.6 or wy > bottom - 2:
+            self.hop(widget, wy, top, bottom)
+
+    def hop(self, leaving, wy, top, bottom):
+        """The element is scrolling out of sight: step onto the next visible one.
+
+        Leaving at the top (page scrolled down) the cat steps down onto the
+        nearest element below it; leaving at the bottom it steps up onto the
+        nearest one above. Elements hugging the edge it is leaving, and the
+        window floor, are only used when nothing else is in reach; so the cat
+        goes down or up the page panel by panel instead of flying to the top
+        or the bottom of the window."""
+        x, y = self.feet
+        fh = self.size[1]
+        going_up = wy < top + fh
+        here = [p for p in self.perches(fresh=True) if p[3] is not leaving and p[3] is not None
+                and top + fh * 1.5 <= p[0] <= bottom - 8]       # clear of both edges: no immediate re-hop
+        if going_up:
+            steps = [p for p in here if p[0] > y + 4]
+        else:
+            steps = [p for p in here if p[0] < y - 4]
+        def cost(p):
+            py, a, b, _ = p
+            tx = min(max(x, a), b)
+            return abs(py - y) + 0.5 * abs(tx - x)
+        pool = steps or here or [p for p in self.perches() if p[3] is None]
+        free = [p for p in pool if self.free_spot(p[1], p[2], p[0], x) is not None]
+        py, a, b, widget = min(free or pool, key=cost)
+        tx = self.free_spot(a, b, py, x)
+        if tx is None:
+            tx = min(max(x, a), b)
+        self.queue = [self.mode] + self.queue if self.mode not in ('walk', 'run', 'getup', 'stretch') else self.queue
+        self.start_jump(tx, py, widget)
 
     def perch_below(self, x, y):
         best = None
-        for py, a, b in self.perches():
+        for py, a, b, _ in self.perches():
             if a <= x <= b and py >= y - 2 and (best is None or py < best):
                 best = py
         return best if best is not None else self.client()[3] - 2
 
     def perch_of(self, x, y):
-        for py, a, b in self.perches():
+        for py, a, b, _ in self.perches():
             if abs(py - y) <= 6 and a <= x <= b:
                 return (py, a, b)
         return None
@@ -433,13 +624,14 @@ class Mascot:
         x, y = self.feet
         fw = self.size[0]
         here = self.perch_of(x, y) or (y, fw // 2, self.client()[2] - fw // 2)
-        others = [p for p in self.perches() if abs(p[0] - y) > 10]
+        others = [p[:3] for p in self.perches() if abs(p[0] - y) > 10]
         if others and random.random() < 0.45:
             # Jump to another element within reach.
             reach = [p for p in others if abs(p[0] - y) < 260 * self.dpi()]
             if reach:
                 py, a, b = random.choice(reach)
                 tx = random.randint(int(a), int(max(a, b)))
+                tx = self.free_spot(a, b, py, tx) or tx       # land where no button is covered
                 take_off = max(here[1], min(here[2], tx - self.facing * int(60 * self.dpi())))
                 if abs(take_off - x) > 8:
                     self.target = (take_off, random.random() < 0.5)
@@ -450,6 +642,7 @@ class Mascot:
                 return
         a, b = here[1], here[2]
         tx = random.randint(int(a), int(max(a, b)))
+        tx = self.free_spot(a, b, y, tx) or tx
         if abs(tx - x) < 20:
             self.advance(); return
         run = random.random() < 0.35
@@ -457,8 +650,16 @@ class Mascot:
         self.facing = 1 if tx > x else -1
         self.set_mode('run' if run else 'walk')
 
-    def start_jump(self, tx, ty):
+    def start_jump(self, tx, ty, widget=None):
         x, y = self.feet
+        if widget is None:
+            for py, a, b, wdg in self.perches():
+                if abs(py - ty) <= 4 and a - 4 <= tx <= b + 4 and wdg is not None:
+                    widget = wdg; break
+        try:
+            self.jump_target = (widget, tx - (widget.winfo_rootx() - self.app.winfo_rootx())) if widget is not None else None
+        except tk.TclError:
+            self.jump_target = None
         dist = abs(tx - x)
         height = max(36 * self.dpi(), 0.35 * dist) + max(0, y - ty)
         # Keep the whole arc inside the window: lower the jump until its top fits.
@@ -490,24 +691,117 @@ class Mascot:
     def step(self):
         self.tick_count += 1
         if not self.prefs.get('enabled', True) or not SUPPORTED:
-            self.hide(); return
+            self.hide('turned off'); return
         try:
             shown = self.app.state() not in ('iconic', 'withdrawn') and self.app.winfo_viewable()
         except tk.TclError:
             shown = False
         if not shown:
-            self.hide(); return
+            self.hide('main window minimised or hidden'); return
         self.ensure_frames()
         if self.feet is None:
-            self.feet = self.home(); self.at_home = True
+            self.feet = self.home(); self.at_home = True; self.attach()
         elif (self.mode == 'sleep' and getattr(self, 'at_home', False) and not self.prefs.get('home')
-              and self.tick_count % 5 == 0 and not self.drag):
+              and self.tick_count % 5 == 0 and not self.drag and getattr(self, 'anchor', None) is None):
             # Asleep on the footer: follow it when the page layout settles or the window resizes.
-            self.feet = self.home()
+            self.feet = self.home(); self.attach()
+        self.watch_tab()
         if self.tick_count % 3 == 0:
             self.poll()
         self.behave()
         self.render()
+
+    def ride_tick(self):
+        """30 fps: keep the cat on its element while a page scrolls (between animation ticks)."""
+        try:
+            if not self.app.winfo_exists():
+                return
+            if self.visible and self.feet is not None and self.size[0]:
+                before = self.feet
+                self.ride()
+                if self.feet != before and getattr(self, '_box', None):
+                    self.place()
+        except tk.TclError:
+            return
+        except Exception:
+            pass
+        self.top.after(33, self.ride_tick)
+
+    def place(self):
+        width, height = self._box
+        ax, ay, _, _ = self.client()
+        x, y = self.feet
+        geometry = f'{width}x{height}+{int(ax + x - width // 2)}+{int(ay + y - height)}'
+        if geometry != getattr(self, '_geometry', None):
+            self.top.geometry(geometry); self._geometry = geometry
+
+    # -- tab changes: over the left rail into the new page -------------------
+    def current_tab(self):
+        return getattr(self.app, 'service_selected', None)
+
+    def rail_button(self, tab):
+        nav = getattr(getattr(self.app, 'design_workspace', None), 'nav', {}) or {}
+        button = nav.get(tab)
+        if button is None and tab == 'pixel':
+            button = getattr(getattr(self.app, 'pixel_studio', None), 'button', None)
+        if button is None and tab == 'sites':
+            button = getattr(getattr(self.app, 'sites_tab', None), 'button', None)
+        return button
+
+    def watch_tab(self):
+        tab = self.current_tab()
+        last = getattr(self, 'last_tab', None)
+        self.last_tab = tab
+        if last is None or tab == last or self.drag or self.feet is None:
+            return
+        self.tab_trip(tab)
+
+    def tab_trip(self, tab):
+        """A new tab was opened: jump onto its button in the left rail, then into the new page."""
+        button = self.rail_button(tab)
+        try:
+            if button is None or not button.winfo_ismapped():
+                raise tk.TclError
+            bx = button.winfo_rootx() - self.app.winfo_rootx() + button.winfo_width() // 2
+            by = button.winfo_rooty() - self.app.winfo_rooty()
+        except tk.TclError:
+            self.queue = []; self.land_in_tab(); return
+        self.close_popup()
+        self.target = None; self.jump = None; self.anchor = None
+        self.queue = ['pause', self.land_in_tab]
+        self.start_jump(max(self.size[0] // 3, bx), max(self.size[1] + 4, by), button)
+
+    def land_in_tab(self):
+        """From the rail onto the new page: its footer, else its lowest visible element."""
+        busy = self.busy_kind != 'idle'
+        after = ['watch'] if busy else ['sit', 'laydown', 'sleep']
+        if self.current_tab() == 'indir' and not self.prefs.get('home'):
+            tx, ty = self.home()
+            target = None
+            for py, a, b, widget in self.perches(fresh=True):
+                if abs(py - ty) <= 4 and a - 4 <= tx <= b + 4 and widget is not None:
+                    target = widget; break
+            self.queue = after; self.start_jump(tx, ty, target); return
+        rail_edge = 0
+        try:
+            rail_edge = self.app.nav_frame.winfo_rootx() - self.app.winfo_rootx() + self.app.nav_frame.winfo_width()
+        except (AttributeError, tk.TclError):
+            pass
+        options = []
+        for py, a, b, widget in self.perches(fresh=True):
+            if widget is None or a <= rail_edge:
+                continue
+            x = self.free_spot(a, b, py, b - self.size[0] * 0.6)
+            if x is not None:
+                options.append((py, a, b, widget, x))
+        if not options:
+            # Nothing to stand on in this page: the window's bottom edge, inside the page.
+            _, _, w, h = self.client()
+            self.queue = after
+            self.start_jump(int(rail_edge + (w - rail_edge) * 0.7), h - 2, None); return
+        py, a, b, widget, x = max(options, key=lambda p: (p[0], p[2] - p[1]))
+        self.queue = after
+        self.start_jump(int(x), py, widget)
 
     def poll(self):
         act = mascot_activity.activity(self.app)
@@ -556,18 +850,26 @@ class Mascot:
             x, y = self.feet
             speed = (7 if self.mode == 'run' else 3) * self.dpi() * 1.6
             if abs(tx - x) <= speed:
-                self.feet = (tx, y); self.target = None
+                self.feet = (tx, y); self.target = None; self.attach()
                 self.advance() if self.queue else self.set_mode('sit' if not busy else 'watch')
             else:
                 self.feet = (x + speed * (1 if tx > x else -1), y)
         if self.mode == 'jump' and self.jump:
             t0, dur, (x0, y0), (x1, y1), height = self.jump
+            target = getattr(self, 'jump_target', None)
+            if target is not None:
+                try:
+                    if target[0].winfo_ismapped():        # the landing spot moves with the page
+                        x1 = target[0].winfo_rootx() - self.app.winfo_rootx() + target[1]
+                        y1 = target[0].winfo_rooty() - self.app.winfo_rooty()
+                except tk.TclError:
+                    pass
             t = min(1.0, (now - t0) / dur)
             x = x0 + (x1 - x0) * t
             y = y0 + (y1 - y0) * t - height * 4 * t * (1 - t)
             self.feet = (x, y)
             if t >= 1:
-                self.jump = None; self.feet = (x1, y1)
+                self.jump = None; self.feet = (x1, y1); self.attach()
                 self.advance() if self.queue else self.set_mode('watch' if busy else 'sit')
         if self.mode == 'fall':
             x, y = self.feet
@@ -576,14 +878,19 @@ class Mascot:
             y = min(ground, y + self.fall_speed)
             self.feet = (x, y)
             if y >= ground:
-                self.fall_speed = 0
-                self.set_mode('watch' if busy else 'sit', [] if busy else ['idle', 'laydown', 'sleep'])
+                self.fall_speed = 0; self.attach()
+                if self.queue:
+                    self.advance()                       # carry on with what it was doing
+                else:
+                    self.set_mode('watch' if busy else 'sit', [] if busy else ['idle', 'laydown', 'sleep'])
         if self.mode in ('sit', 'idle') and not busy and self.frame > (25 if self.mode == 'sit' else 30):
+            self.advance()
+        if self.mode == 'pause' and self.frame > 5:     # on the rail: half a second, then on
             self.advance()
         if self.mode in ('meow', 'sad') and self.frame > 40 and not self.result:
             self.go_to_sleep()
         if (self.mode == 'sleep' and not busy and now > self.next_snore and self.prefs.get('sound', True)
-                and now > self.pet_until and self.app_active()):
+                and now > self.pet_until and self.app_active() and self.on_screen()):
             sounds = snore_sounds()
             if sounds:
                 token = self.last_sound = play(random.choice(sounds))
@@ -597,7 +904,7 @@ class Mascot:
         mode, f = self.mode, self.frame
         loops = {'sleep': ('sleeping1', None), 'watch': ('idle', None), 'idle': ('idle', None),
                  'walk': ('walk', None), 'run': ('run', None), 'sit': ('sitting', None),
-                 'drag': ('sitting', None), 'meow': ('meow', None), 'sad': ('sitting', None),
+                 'drag': ('sitting', None), 'pause': ('sitting', None), 'meow': ('meow', None), 'sad': ('sitting', None),
                  'fall': ('run', 2), 'jump': ('run', None)}
         once = {'meow-once': 'meow', 'laydown': 'laying', 'getup': 'laying', 'stretch': 'stretching',
                 'licking-1': 'licking-1', 'licking-2': 'licking-2', 'itch': 'itch', 'lick': 'licking-1'}
@@ -675,15 +982,35 @@ class Mascot:
             self.photo = ImageTk.PhotoImage(flat.convert('RGB'), master=self.top)
             self.label.configure(image=self.photo)
             self.last_drawn = key
-        ax, ay, _, _ = self.client()
-        x, y = self.feet
-        gx = int(ax + x - width // 2); gy = int(ay + y - height)
-        geometry = f'{width}x{height}+{gx}+{gy}'
-        if geometry != getattr(self, '_geometry', None):
-            self.top.geometry(geometry); self._geometry = geometry
+        self._box = (width, height)
+        self.place()
         if not self.visible:
             self.top.deiconify(); self.top.lift(); self.visible = True
+            self.owned = own(self.top, self.app)
+            log(f'shown owned={self.owned} cat={self.top.winfo_geometry()} app={self.app.winfo_geometry()} '
+                f'feet={[int(v) for v in self.feet]} mode={self.mode}')
+        elif self.tick_count % 20 == 0:
+            was = self.owned
+            self.owned = own(self.top, self.app)   # Tk may recreate the wrapper on withdraw/deiconify
+            if not was:
+                log(f'owner re-set: owned={self.owned}')
+        if self.tick_count % 600 == 0:
+            log(f'alive visible={self.visible} owned={self.owned} on_screen={self.on_screen()} mode={self.mode} '
+                f'feet={[int(v) for v in self.feet]}')
         self.frame += 1
+
+    def on_screen(self):
+        """The cat can be seen: its window is shown, owned by the main window and inside it."""
+        if not (self.visible and self.owned and self.feet is not None):
+            return False
+        try:
+            if not self.top.winfo_viewable():
+                return False
+            _, _, w, h = self.client()
+            x, y = self.feet
+            return 0 <= x <= w and 0 <= y <= h + 2
+        except tk.TclError:
+            return False
 
     def app_active(self):
         """True when the user is looking at this app (its window, or the cat, has the focus)."""
@@ -692,9 +1019,11 @@ class Mascot:
         except (tk.TclError, KeyError):
             return False
 
-    def hide(self):
+    def hide(self, reason=''):
         if self.visible:
             self.top.withdraw(); self.visible = False
+            stop_sound()                                   # nothing to hear from a cat you cannot see
+            log(f'hidden: {reason}')
         self.close_popup()
 
     # -- mouse ----------------------------------------------------------
@@ -714,6 +1043,7 @@ class Mascot:
             self.close_popup()
             self.queue = []; self.target = None; self.jump = None
         self.drag = (x0, y0, (fx, fy), True)
+        self.anchor = None
         self.mode = 'drag'
         self.feet = self.clamp(fx + dx, fy + dy)
 
@@ -861,6 +1191,7 @@ class Mascot:
             return
         from mascot_jobs import JobList
         self.popup = JobList(self, self.activity)
+        own(self.popup.win, self.app)
         self.top.after(350, self.maybe_close_popup)
 
     def toggle_popup(self):

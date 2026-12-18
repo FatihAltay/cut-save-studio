@@ -22,6 +22,8 @@ def create_app(studio=None):
         install_pixel_studio(app)
         from modern_supported_sites import install as install_sites
         install_sites(app)
+        from modern_smooth_scroll import install as install_smooth_scroll
+        install_smooth_scroll(app)
     except Exception:
         app.destroy()
         raise

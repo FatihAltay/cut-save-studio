@@ -72,7 +72,8 @@ class WorkspaceColors:
                 self.fix(widget._parent_canvas,background=bg)
                 self.fix(widget._parent_frame,fg_color=bg,bg_color=bg)
                 widget._parent_canvas._theme_fixed_colors={'background':bg}
-                self.fix(widget._scrollbar,fg_color=bg,bg_color=bg,button_color=p['divider'],button_hover_color=p['controlborder'])
+                if not getattr(widget._scrollbar,'_scs_autohide',False):  # modern_smooth_scroll fades it
+                    self.fix(widget._scrollbar,fg_color=bg,bg_color=bg,button_color=p['divider'],button_hover_color=p['controlborder'])
             elif isinstance(widget,ctk.CTkFrame):
                 role=getattr(widget,'_workspace_surface',None)
                 if role is None:

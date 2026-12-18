@@ -62,24 +62,42 @@ class Wave3:
             result = original()
             drawer = getattr(app, 'settings_drawer', None)
             if drawer is not None:
-                # The brand header is re-lifted on every tab switch and used to
-                # cover the drawer's own "Ayarlar ×" title row.
-                top = self.header_height()
-                drawer.place_configure(y=top, relheight=1, height=-top)
-                drawer.lift()
+                # Beside the page, not over it: its own grid column at the
+                # window's right edge, so the open tab narrows and moves left
+                # (it was placed over the page and covered ~375 px of it).
+                drawer.place_forget()
+                app.grid_columnconfigure(2, weight=0)
+                drawer.grid(row=0, column=2, rowspan=2, sticky='ns')
                 self.style_drawer(drawer)
+                close = self.drawer_close_button(drawer)
+                if close is not None:
+                    close.configure(command=clicked)
             return result
+
+        def clicked():
+            # Built, placed, moved below the header and restyled: filmed as
+            # six half-drawn drawers. Done under a still picture instead.
+            return self.polish.frozen(toggle, area='window', min_s=self.polish.QUICK_MIN_S, fade_ms=120)
         app.toggle_settings = toggle
         try:
-            app.btn_settings.configure(command=toggle)
+            app.btn_settings.configure(command=clicked)
         except tk.TclError:
             pass
 
         def escape(event=None):
             if getattr(app, 'settings_drawer', None) is not None:
-                toggle()
+                clicked()
                 return 'break'
         app.bind('<Escape>', escape, add='+')
+
+    @staticmethod
+    def drawer_close_button(drawer):
+        """The drawer's own '×' (first row)."""
+        for row in drawer.winfo_children():
+            for widget in row.winfo_children():
+                if isinstance(widget, ctk.CTkButton) and str(getattr(widget, '_source_text', {}).get('text', '')) in ('×', '×'):
+                    return widget
+        return None
 
     def style_drawer(self, drawer):
         """Settings: 'Kaydet' is the one filled pill; other actions read as

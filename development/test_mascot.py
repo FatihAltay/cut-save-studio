@@ -67,6 +67,16 @@ class Art(unittest.TestCase):
         self.assertIn('https://freesound.org/s/790281/', (R / 'README.md').read_text(encoding='utf-8'))
         self.assertIn('https://freesound.org/s/790281/', (R / 'settings_components.py').read_text(encoding='utf-8'))
 
+    def test_sounds_are_quiet(self):
+        # Owner: the sounds were far too loud. Every file peaks below -14 dBFS (0.2 of full scale).
+        import array, wave
+        files = list((mascot_sprites.folder() / 'sounds').rglob('*.wav'))
+        self.assertEqual(len(files), 9)
+        for path in files:
+            with wave.open(str(path)) as w:
+                samples = array.array('h', w.readframes(w.getnframes()))
+            self.assertLessEqual(max(abs(v) for v in samples), int(32767 * 0.2) + 50, path.name)
+
     def test_licence_and_credit_ship_with_the_art(self):
         text = (mascot_sprites.folder() / 'LICENSE.txt').read_text(encoding='utf-8')
         self.assertIn('Creative Commons Zero', text)

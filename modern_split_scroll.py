@@ -133,6 +133,18 @@ class SplitScroll:
         except Exception:
             return False
 
+    def column_wheel(self, event):
+        """modern_smooth_scroll: the column taller than the view scrolls itself."""
+        if not event.delta or not self.shown() or not self.pointer_over_left():
+            return False
+        if self.overflow > 0 and self.wide():
+            own = max(0, min(self.overflow, self.own - event.delta / 120 * STEP))
+            if own != self.own:
+                self.own = own
+                self.update()
+                return True
+        return False
+
     def on_wheel(self, event):
         if not event.delta or not self.shown() or not self.pointer_over_left():
             return

@@ -438,9 +438,9 @@ class Polish:
         """Hide the half-built page while a tab is switched.
 
         Filming a switch to Convert showed five partial frames in ~270 ms
-        (blank area, one column, half-drawn boxes). A canvas-coloured cover
-        sits over the content area (never the rail or header) until the new
-        page's geometry is stable, then the finished page appears at once.
+        (blank area, one column, half-drawn boxes). The switch now runs under
+        a still picture of the old page (frozen); the finished page appears
+        at once. The in-window cover is only the fallback without a picture.
         """
         app = self.app
         self.curtain = tk.Frame(app, bd=0, highlightthickness=0)
@@ -458,29 +458,9 @@ class Polish:
             switches hundreds of times.
             """
             same = getattr(self.ws, 'tab', None) == ('convert' if tab == 'edit' else tab)
-            if same or self.switching or not app.winfo_ismapped():
+            if same:
                 return original(tab)
-            self.switching = True
-            snapshot = self.snapshot()
-            if snapshot is None:
-                self.cover()
-            try:
-                return original(tab)
-            finally:
-                try:
-                    self.settle_now(cover=snapshot is None)
-                finally:
-                    self.switching = False
-                    for widget in (snapshot,):
-                        if widget is not None:
-                            try:
-                                widget.destroy()
-                            except tk.TclError:
-                                pass
-                    try:
-                        self.curtain.place_forget()
-                    except tk.TclError:
-                        pass
+            return self.frozen(lambda: original(tab))
         self.curtained = switch
         for button, tab in ((app.btn_nav_indir, 'indir'), (app.btn_nav_convert, 'convert')):
             try:
@@ -488,35 +468,159 @@ class Polish:
             except tk.TclError:
                 pass
 
-    def snapshot(self):
-        """Freeze the old page as a picture in a borderless window on top.
+    PICTURE_ALPHA = 0.999  # 254/255: the picture window stays a layered window
 
-        Painting this page takes ~250 ms however it is scheduled. A separate
-        top-level window does not clip the main window, so the new page is
+    # Small toggles (a section opening, Whole/Cuts) repaint far less than a
+    # whole page; they settle sooner behind the picture.
+    QUICK_MIN_S = 0.1
+
+    def frozen(self, action, area='content', min_s=None, fade_ms=0):
+        """Run a visible change under a still picture of the window.
+
+        Every large change was filmed drawing in stages: a tab paints its new
+        page in ~250 ms, the settings drawer is built and then restyled, a
+        theme change repaints widget by widget (white boxes, inverted labels).
+        The picture lies over the window in a separate top-level window, so
+        the window underneath lays out *and paints* completely (a cover
+        inside the window would stop it from painting); then the picture is
+        removed at once, or faded out (theme). area: 'content' (right of the
+        rail, below the header) or 'window'. Only for user actions: tests and
+        programmatic calls use the actions directly.
+        """
+        app = self.app
+        try:
+            mapped = app.winfo_ismapped()
+        except tk.TclError:
+            mapped = False
+        if self.switching or not mapped:
+            return action()
+        self.switching = True
+        box = self.content_box() if area == 'content' else self.window_box()
+        snapshot = self.snapshot(box)
+        if snapshot is None and area == 'content':
+            self.cover()
+        try:
+            return action()
+        finally:
+            try:
+                self.flush_repaint()
+                self.settle_now(cover=snapshot is None and area == 'content', min_s=min_s)
+            finally:
+                self.switching = False
+                if snapshot is not None:
+                    self.fade_out(snapshot, fade_ms)
+                    try:
+                        snapshot.destroy()
+                    except tk.TclError:
+                        pass
+                try:
+                    self.curtain.place_forget()
+                except tk.TclError:
+                    pass
+
+    def flush_repaint(self):
+        """A repaint queued by modern_repaint runs now, behind the picture."""
+        pending = getattr(self.app, '_repaint_after', None)
+        if pending is None:
+            return
+        try:
+            self.app.after_cancel(pending)
+        except tk.TclError:
+            pass
+        self.app._repaint_after = None
+        try:
+            from modern_repaint import repaint_now
+            repaint_now(self.app)
+        except Exception:
+            pass
+
+    def window_box(self):
+        self.app.update_idletasks()
+        return 0, 0, max(1, self.app.winfo_width()), max(1, self.app.winfo_height())
+
+    def fade_out(self, top, fade_ms):
+        """Let the new picture show through the old one (theme change)."""
+        if fade_ms <= 0:
+            return
+        import time
+        start = time.perf_counter()
+        try:
+            while True:
+                t = (time.perf_counter() - start) * 1000 / fade_ms
+                if t >= 1:
+                    break
+                top.attributes('-alpha', max(0.0, self.PICTURE_ALPHA * (1.0 - t * t * (3 - 2 * t))))
+                top.update_idletasks()
+                time.sleep(0.012)
+        except tk.TclError:
+            pass
+
+    def snapshot(self, box=None):
+        """Freeze the window (or part of it) as a picture in a window on top.
+
+        Painting a new page takes ~250 ms however it is scheduled. A separate
+        top-level window does not clip the main window, so the new state is
         fully laid out *and painted* behind the picture, then shown at once.
         Painting under a sibling cover, or with WM_SETREDRAW, either never
         happened until uncovering or mixed old and new pages.
         """
         try:
-            from PIL import ImageGrab, ImageTk
-            x, y, w, h = self.content_box()
+            from PIL import ImageTk
+            x, y, w, h = box or self.content_box()
             rx, ry = self.app.winfo_rootx() + x, self.app.winfo_rooty() + y
-            image = ImageGrab.grab(bbox=(rx, ry, rx + w, ry + h), all_screens=True)
+            image = self.window_pixels(x, y, w, h, rx, ry)
             top = self.picture_window()
             photo = ImageTk.PhotoImage(image, master=top)
             top._label.configure(image=photo)
             top._label.image = photo
             top.geometry(f'{w}x{h}+{rx}+{ry}')
+            # Shown fully transparent until its picture is painted: a window
+            # appears before its first paint, and that frame was black.
+            top.attributes('-alpha', 0.0)
             top.deiconify()
-            top.attributes('-topmost', True)  # above the main window even if it is topmost
+            if self.app_topmost():
+                top.attributes('-topmost', True)  # above the main window even if it is topmost
             top.lift()
             top.update_idletasks()
             top.update()
+            # Not 1.0: Tk then drops the layered style, which throws the
+            # painted picture away and showed one black frame.
+            top.attributes('-alpha', self.PICTURE_ALPHA)
+            top.update_idletasks()
+            self.keep_mascot_on_top()
             return top
         except Exception as exc:
             # Fall back to the in-window cover, but leave a trace for debugging.
             self.last_snapshot_error = repr(exc)
             return None
+
+    def window_pixels(self, x, y, w, h, rx, ry):
+        """The window's own pixels; a screen grab only if that is unavailable."""
+        image = None
+        try:
+            from freeze_frame import grab
+            image = grab(self.app, x, y, w, h)
+        except Exception as exc:
+            self.last_snapshot_error = repr(exc)
+        if image is None:
+            from PIL import ImageGrab
+            image = ImageGrab.grab(bbox=(rx, ry, rx + w, ry + h), all_screens=True)
+        return image
+
+    def app_topmost(self):
+        try:
+            return bool(int(self.app.attributes('-topmost')))
+        except (tk.TclError, ValueError):
+            return False
+
+    def keep_mascot_on_top(self):
+        """The cat walks on the window; the picture must not hide it."""
+        top = getattr(getattr(self.app, 'mascot', None), 'top', None)
+        try:
+            if top is not None and top.winfo_ismapped():
+                top.lift()
+        except tk.TclError:
+            pass
 
     def picture_window(self):
         """One reusable borderless window, with Windows open/close animations off.
@@ -528,6 +632,7 @@ class Polish:
         if top is not None and top.winfo_exists():
             return top
         top = tk.Toplevel(self.app)
+        top._background_helper = True  # never blocks closing the app (window_lifecycle)
         top.withdraw()
         top.overrideredirect(True)
         top.transient(self.app)
@@ -547,13 +652,15 @@ class Polish:
             try:
                 top.attributes('-topmost', False)
                 top.withdraw()
+                top._label.configure(image='')
+                top._label.image = None
             except tk.TclError:
                 pass
         top.destroy = hide
         self._picture = top
         return top
 
-    def settle_now(self, cover=True):
+    def settle_now(self, cover=True, min_s=None):
         """Run the event loop behind the cover until the page stops changing.
 
         CTk widgets keep drawing for several event-loop turns after geometry
@@ -561,15 +668,18 @@ class Polish:
         """
         import time
         from window_reveal import _layout
-        start = time.monotonic(); last = None; stable = 0
+        start = time.monotonic()
         try:
-            self._settle_loop(cover, start, _layout)
+            self._settle_loop(cover, start, _layout, self.CURTAIN_MIN_S if min_s is None else min_s)
         except tk.TclError:
             # The window was closed during the switch (the X button is handled
             # inside update()); nothing left to restyle.
             return
 
-    def _settle_loop(self, cover, start, _layout):
+    def _settle_loop(self, cover, start, _layout, min_s=None):
+        min_s = self.CURTAIN_MIN_S if min_s is None else min_s
+        # A small toggle settles in fewer turns than a whole page.
+        needed = 2 if min_s < self.CURTAIN_MIN_S else 4
         last = None; stable = 0
         while True:
             # tk.PanedWindow restacks its panes above siblings whenever it
@@ -585,9 +695,10 @@ class Polish:
             stable = stable + 1 if current == last else 0
             last = current
             waited = time.monotonic() - start
-            if (stable >= 4 and waited >= self.CURTAIN_MIN_S) or waited >= self.CURTAIN_MAX_S:
+            if (stable >= needed and waited >= min_s) or waited >= self.CURTAIN_MAX_S:
                 break
             time.sleep(0.015)
+        looped = time.monotonic()
         # The periodic cosmetic passes (colours, type, button fit) run now on
         # the settled page, so nothing restyles after the picture is lifted.
         self.ws.colors.apply()
@@ -597,13 +708,17 @@ class Polish:
             fit_controls(self.ws)
         except Exception:
             pass
-        self.style_buttons(); self.round_fields(); self.icons(); self.sync_tabs(); self.sync_chips()
+        self.settle_once()
         self.ws.colors.apply()
-        for _ in range(3):
+        passed = time.monotonic()
+        for _ in range(3 if needed > 2 else 2):
             if cover:
                 self.curtain.lift()
             self.app.update()
             time.sleep(0.02)
+        # For measurements (development/check_transition_glitches_hidden.py).
+        self.last_settle = {'loop_ms': round((looped - start) * 1000), 'passes_ms': round((passed - looped) * 1000),
+                            'final_ms': round((time.monotonic() - passed) * 1000)}
 
     def content_box(self):
         app = self.app
@@ -1054,8 +1169,45 @@ class Polish:
             caption.configure(font=wanted)
 
     # ---- periodic ------------------------------------------------------
+    def freeze_controls(self):
+        """User clicks that re-lay out or repaint much of the window run frozen.
+
+        Idempotent (the theme button may be rebuilt); only the click paths
+        are wrapped, the methods themselves stay direct for tests and code.
+        """
+        if 'tab_curtain' in getattr(self, 'skip', set()):
+            return
+        app = self.app
+        switch = getattr(app, 'theme_switch', None)
+        callback = getattr(switch, 'callback', None)
+        if callback is not None and not getattr(callback, '_scs_frozen', False):
+            def theme(callback=callback):
+                # Filmed: ~10 patchwork frames (white boxes, inverted labels)
+                # while every widget repainted. Now the old picture fades out
+                # over the finished new theme.
+                try:
+                    reduced = bool(app.ayarlari_oku().get('reduce_animations', False))
+                except Exception:
+                    reduced = False
+                return self.frozen(callback, area='window', fade_ms=0 if reduced else 160)
+            theme._scs_frozen = True
+            switch.callback = theme
+        ws = self.ws
+        # Other layers (modern_repaint) set these commands later; re-wrap
+        # whenever the command is not ours.
+        button = getattr(ws, 'advanced_button', None)
+        if button is not None and getattr(button, '_command', None) is not getattr(button, '_scs_frozen', None):
+            button._scs_frozen = lambda: self.frozen(lambda: ws.toggle_advanced(), min_s=self.QUICK_MIN_S)
+            button.configure(command=button._scs_frozen)
+        for index, button in enumerate(getattr(self.panel, 'tab_buttons', ())):
+            if getattr(button, '_command', None) is not getattr(button, '_scs_frozen', None):
+                button._scs_frozen = lambda cut=bool(index): self.frozen(
+                    lambda: self.panel.switch_mode(cut), min_s=self.QUICK_MIN_S)
+                button.configure(command=button._scs_frozen)
+
     def settle_once(self):
         """One full cosmetic pass (also run by window_reveal before showing)."""
+        self.freeze_controls()
         skip = getattr(self, 'skip', set())
         for name in ('style_buttons', 'round_fields', 'icons', 'sync_tabs', 'sync_footer',
                      'sync_transport', 'sync_chips', 'sync_resize_caption', 'sync_preview_aspect',

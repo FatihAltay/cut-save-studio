@@ -153,6 +153,7 @@ try:
 
     # Press: meows at once (sound faked); a plain click opens nothing.
     cat.press(SimpleNamespace(x_root=100, y_root=100)); pump(app, 0.2)
+    notes['after_press'] = [cat.mode, len(played), cat.queue[:3] if isinstance(cat.queue, list) else None]
     checks['press_meows_with_sound'] = cat.mode == 'meow-once' and len(played) == 1
     shot(app, '05a_basinca_miyav.png', [cat.top])
     cat.release(SimpleNamespace(x_root=100, y_root=100)); pump(app, 0.3)
@@ -236,7 +237,7 @@ try:
     others = [p for p in cat.perches() if abs(p[0] - here[1]) > 40 and p[0] > cat.size[1] * 3]
     others.sort(key=lambda p: abs(p[0] - (here[1] - 150)))
     if others:
-        py, a, b = others[0]
+        py, a, b = others[0][:3]
         cat.queue = []; cat.start_jump(int((a + b) / 2), py)
         heights = []; t0 = time.time(); k = 0
         while time.time() - t0 < 1.5 and cat.mode == 'jump':
@@ -277,7 +278,8 @@ try:
     pump(app, 0.6)
     after = (cat.top.winfo_rootx(), cat.top.winfo_rooty())
     notes['scroll_attempted'] = scrolled
-    checks['scrolling_does_not_move_cat'] = before == after
+    # Owner's rule (18 Dec 2026): the cat moves with the page and hops onto what stays visible.
+    checks['cat_stays_visible_while_scrolling'] = cat.visible and any(abs(cat.feet[1] - p[0]) < 4 for p in cat.perches(fresh=True))
     app.geometry('1500x950+140+90'); pump(app, 1.0)
     moved = (cat.top.winfo_rootx(), cat.top.winfo_rooty())
     checks['cat_follows_window_move'] = (moved[0] - after[0], moved[1] - after[1]) == (100, 50)
@@ -289,6 +291,31 @@ try:
     app.apply_theme('light', True); cat.set_cat('cat-1'); pump(app, 2.0)
     shot(app, '12_acik_tema.png', [cat.top])
     app.apply_theme('dark', True); pump(app, 1.0)
+
+    # Tab change: the cat jumps onto the new tab's button in the left rail, then into the new page.
+    rail_edge = app.nav_frame.winfo_rootx() - app.winfo_rootx() + app.nav_frame.winfo_width()
+    trips = {}
+    real_jump = cat.start_jump
+    for tab in ('convert', 'pixel', 'sites', 'indir'):
+        jumps = []
+        cat.start_jump = lambda tx, ty, widget=None, j=jumps: (j.append([int(tx), int(ty)]), real_jump(tx, ty, widget))[1]
+        app.sekme_degistir(tab)
+        t0 = time.time(); shot_taken = False
+        while time.time() - t0 < 4:
+            pump(app, 0.05)
+            if cat.mode == 'pause' and not shot_taken and tab == 'convert':
+                shot(app, '14_sekme_gecisi_rayda.png', [cat.top]); shot_taken = True
+        trips[tab] = {'jumps': jumps, 'end': [int(v) for v in cat.feet], 'mode': cat.mode}
+    cat.start_jump = real_jump
+    notes['tab_trips'] = trips
+    notes['rail_edge'] = rail_edge
+    checks['tab_change_jumps_to_rail_then_page'] = all(
+        len(t['jumps']) >= 2 and t['jumps'][0][0] <= rail_edge + cat.size[0] // 2 and t['jumps'][1][0] > rail_edge
+        for t in trips.values())
+    checks['tab_trip_ends_on_page'] = all(t['end'][0] > rail_edge and cat.visible for t in trips.values())
+    notes['covers_after_trip'] = cat.covers(*cat.feet)
+    checks['tab_trip_lands_clear_of_buttons'] = cat.covers(*cat.feet) == 0
+    shot(app, '15_sekme_gecisi_indi.png', [cat.top])
 
     # Settings: the cat section with its switches, the cat picker and the credits.
     app.toggle_settings(); pump(app, 1.5)

@@ -38,9 +38,15 @@ class QuietDialogs:
     def showinfo(self, *a, **k): return self._record('info', *a, **k)
 
 
+REVEALED_ALPHA = 0.999  # 254/255, indistinguishable from opaque
+
+
 class BatchWindow(ctk.CTkToplevel):
     def __init__(self, app, paths=()):
         super().__init__(app)
+        # Invisible until built and painted: the window was filmed appearing
+        # empty, then as grey placeholder boxes, then styled (four frames).
+        self._hidden_until_painted = self._hide_while_building()
         self.app = app; self.module = sys.modules[type(app).__module__]
         self.title(tr('Toplu dönüştürme kuyruğu')); self.geometry('1040x720'); self.minsize(820, 560)
         self.items = []; self.by_path = {}; self.plan = Plan(); self.probes = queue.SimpleQueue()
@@ -52,6 +58,31 @@ class BatchWindow(ctk.CTkToplevel):
         self._mode = None
         if paths:
             self.add_paths(paths)
+        if self._hidden_until_painted:
+            self.after(0, self._reveal)
+
+    def _hide_while_building(self):
+        try:
+            self.attributes('-alpha', 0.0)
+            return True
+        except tk.TclError:
+            return False
+
+    def _reveal(self, tries=0):
+        """Show the window once mapped and painted (CTk maps it a moment later)."""
+        try:
+            if not self.winfo_exists():
+                return
+            if not self.winfo_ismapped() and tries < 40:
+                self.after(25, lambda: self._reveal(tries + 1))
+                return
+            self.update_idletasks()
+            self.update()
+            # Below 1.0: Tk would drop the layered style and throw the painted
+            # window away for one (black) frame.
+            self.attributes('-alpha', REVEALED_ALPHA)
+        except tk.TclError:
+            pass
 
     # ---- layout ---------------------------------------------------------
     def build(self):
@@ -418,6 +449,13 @@ class BatchWindow(ctk.CTkToplevel):
     def close(self):
         if self.running:
             self.request_stop()
+        try:
+            # Gone at once: destroying removes the controls one by one first,
+            # which can show a black, half-emptied window for a frame.
+            self.attributes('-alpha', 0.0)
+            self.update_idletasks()
+        except tk.TclError:
+            pass
         self.destroy()
 
 
