@@ -17,10 +17,11 @@ from pathlib import Path
 
 PIECE_BYTES = 10 * 1024 * 1024   # YouTube serves <=10 MiB ranges without throttling
 WORKERS = 4
-# googlevideo (YouTube) answers bursts of parallel connections with HTTP 403 now
-# and then, and measured no speed-up (52 s vs 55 s for 190 MB): one connection,
-# still in 10 MiB range pieces like yt-dlp's own chunked downloads.
-SEQUENTIAL_HOSTS = ('googlevideo.com',)
+# googlevideo (YouTube) was once kept to one connection (occasional HTTP 403,
+# no measured gain). Re-measured 18 Dec 2026, 313 MB 1080p: 1 connection
+# 17.2-19.5 s, 4 connections 14.8-15.0 s, no 403 in 5 runs. A failure here still
+# falls back to yt-dlp's own downloader, so parallel is the default again.
+SEQUENTIAL_HOSTS = ()
 
 
 def workers_for(url):

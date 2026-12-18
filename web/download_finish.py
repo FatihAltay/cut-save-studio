@@ -124,6 +124,10 @@ def finish(job,owner,path,spec):
             # The shared renderer already counted frames and fully decoded this
             # newly published output. Reuse only this invocation's verified data.
             meta=verified_outputs[output]
+        elif method in ('copy','remux') and getattr(owner,'quick_verify',False):
+            # Desktop stream copy: same packets as the probed source; a container
+            # probe is enough (no frame count is expected on this path).
+            meta=probe(output,owner)
         else:
             meta=probe(output,owner,count_frames=True)
             decoded=decode_download(output,owner)

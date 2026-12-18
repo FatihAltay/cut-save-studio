@@ -184,7 +184,8 @@ class ParallelFetch(unittest.TestCase):
                 fetch(ydl.urlopen, url, {}, folder / 'b.mp4')
             self.assertFalse((folder / 'b.mp4').exists() or (folder / 'b.mp4.part').exists())
         server.shutdown()
-        self.assertEqual(workers_for('https://rr1---sn-abc.googlevideo.com/videoplayback?x'), 1)
+        # YouTube uses parallel ranges again (re-measured 18 Dec 2026: 14.9 s vs 17.2 s).
+        self.assertEqual(workers_for('https://rr1---sn-abc.googlevideo.com/videoplayback?x'), 4)
         self.assertEqual(workers_for('https://cdn.example.com/v.mp4'), 4)
 
 

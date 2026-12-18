@@ -180,14 +180,21 @@ def action(job,owner,url,operation,format_id=None,**extra):
             job['result_path']=output
             job['result']={'bytes':output.stat().st_size,'preview':True,'download_exit':code}
             job['stage']='validated';return
-        metadata=probe(output,owner,count_frames=True)
-        from web.media import decode_download
-        checked=decode_download(output,owner)
-        (folder/'download-decode.stderr.log').write_bytes(checked.stderr)
-        if checked.returncode:raise ValueError('download_decode_failed')
+        if getattr(owner,'quick_verify',False):
+            # Desktop: the stream-copied file already passed inspect_local and,
+            # for split sources, a full FFmpeg remux; skip frame counting/decoding.
+            metadata=probe(output,owner);decode_exit=None
+            if not float(metadata['format'].get('duration') or 0)>0:raise ValueError('download_decode_failed')
+        else:
+            metadata=probe(output,owner,count_frames=True)
+            from web.media import decode_download
+            checked=decode_download(output,owner)
+            (folder/'download-decode.stderr.log').write_bytes(checked.stderr)
+            if checked.returncode:raise ValueError('download_decode_failed')
+            decode_exit=checked.returncode
         if locked(actual,owner_premium(owner)):raise ValueError('download_8k_locked')
         job['result_path']=output
-        job['result']={'bytes':output.stat().st_size,'duration':metadata['format'].get('duration'),'decode_exit':checked.returncode,'download_exit':code}
+        job['result']={'bytes':output.stat().st_size,'duration':metadata['format'].get('duration'),'decode_exit':decode_exit,'download_exit':code}
     if operation=='image':
         output=folder/data['file']
         if output.resolve().parent!=folder.resolve() or not output.is_file():raise ValueError('invalid_image_path')

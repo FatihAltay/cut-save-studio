@@ -24,8 +24,15 @@ def fast_download(ydl,spec,folder,progress_file):
     (manifests, unknown size, servers without Range support, any failure).
     """
     from web.parallel_fetch import fetch,RangeUnsupported
+    import copy
     try:
-        info=ydl.extract_info(spec['url'],download=False)
+        # One extraction per worker: the separate audio download re-selects its
+        # format from the same extractor result instead of asking YouTube again.
+        raw=getattr(ydl,'_scs_raw_info',None)
+        if raw is None:
+            raw=ydl.extract_info(spec['url'],download=False,process=False)
+            ydl._scs_raw_info=raw
+        info=ydl.process_ie_result(copy.deepcopy(raw),download=False)
     except Exception:
         return None
     if info.get('_type') in ('playlist','multi_video') or 'entries' in info or info.get('requested_formats'):
@@ -143,7 +150,13 @@ def main():
                 return data
             response.read=bounded_read
             return response
+    import time as _clock
+    last_progress=[0.0]
     def progress(data):
+        # yt-dlp calls this for every block; one small file write per 0.2 s is enough.
+        now=_clock.monotonic()
+        if data.get('status')=='downloading' and now-last_progress[0]<.2:return
+        last_progress[0]=now
         downloaded=data.get('downloaded_bytes',0)
         (folder/'download-progress.json').write_text(json.dumps({'downloaded':downloaded,'total':data.get('total_bytes') or data.get('total_bytes_estimate')}),encoding='utf-8')
     options={'quiet':True,'no_warnings':False,'noplaylist':True,'playlistend':1,'skip_download':spec['operation']=='inspect',

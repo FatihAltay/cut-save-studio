@@ -5,7 +5,7 @@ from pathlib import Path
 from web.download_errors import category
 
 TRANSPORT_OPTIONS = {'socket_timeout': 15, 'retries': 1, 'fragment_retries': 1,
-                     'concurrent_fragment_downloads': 1, 'skip_unavailable_fragments': False}
+                     'concurrent_fragment_downloads': 4, 'skip_unavailable_fragments': False}
 
 
 def transient(error, url):

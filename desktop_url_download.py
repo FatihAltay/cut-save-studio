@@ -11,6 +11,10 @@ def desktop_premium():
     return has_desktop_pro()
 
 class DesktopRenderer(EditRenderer):
+    # Stream-copied downloads are checked with a container probe, not a full
+    # decode: the full pass took ~6 of 7.5 minutes for a 10-minute 1080p video.
+    # Re-encoded outputs are still decoded by the renderer itself.
+    quick_verify=True
     @property
     def download_premium(self):return desktop_premium()
 
