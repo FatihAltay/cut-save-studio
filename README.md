@@ -3,7 +3,7 @@
 **Ücretsiz, açık kaynak, reklamsız masaüstü video indirme, kesme ve dönüştürme uygulaması.**
 *Free, open-source, ad-free desktop app to download, cut and convert videos.* ([English below](#english))
 
-**[⬇ İndir / Download (Windows)](../../releases/tag/v0.3.0-beta.13)** · Hesap yok · Reklam yok · Telemetri yok · 32 dil
+**[⬇ İndir / Download (Windows)](../../releases/tag/v0.3.0-beta.14)** · Hesap yok · Reklam yok · Telemetri yok · 32 dil
 
 ![Kesit modu: önizleme, hızlı göz atma şeridi ve kesit aralığı](docs/screenshots/cuts.png)
 
@@ -78,7 +78,7 @@ abonelik veya sunucu yoktur.
 ## İndirme
 
 Kurulum dosyası ve kurulum gerektirmeyen taşınabilir (portable) zip
-[Releases](../../releases/tag/v0.3.0-beta.13) sayfasındadır.
+[Releases](../../releases/tag/v0.3.0-beta.14) sayfasındadır.
 
 - **Sistem:** Windows 10 / 11, 64 bit (Windows 11'de denendi).
 - Ücretsiz kod imzalama başvurusu kabul edilene kadar Windows "bilgisayarınızı
@@ -147,7 +147,7 @@ Ekran görüntülerindeki örnek video: *Big Buck Bunny*, © Blender Foundation,
 
 ## English
 
-**[⬇ Download for Windows](../../releases/tag/v0.3.0-beta.13)** (installer or portable zip,
+**[⬇ Download for Windows](../../releases/tag/v0.3.0-beta.14)** (installer or portable zip,
 Windows 10 / 11, 64-bit) · No account · No ads · No telemetry · 32 languages
 
 Cut Save Studio downloads videos from a link, keeps only the parts you choose

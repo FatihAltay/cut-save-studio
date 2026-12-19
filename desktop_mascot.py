@@ -476,7 +476,7 @@ class Mascot:
                 if floor <= h - 2 and floor >= top + 20 and floor <= bottom:
                     result.append((floor, a, b, widget))
         result.sort(key=lambda p: p[0])
-        result = result[-60:] + [(h - 2, fw // 2, w - fw // 2, None)]
+        result = result[-300:] + [(h - 2, fw // 2, w - fw // 2, None)]
         self.perch_cache = (now, result)
         return result
 
@@ -664,13 +664,18 @@ class Mascot:
                 if b < a:
                     a = b = int(cx0 + (x1 + x2) / 2)
                 out.append((y, a, b, canvas))
-            return out[:120]
+                # Inside the tile too: its floor, when the sitting cat fits (owner: anywhere on or in them).
+                floor = int(cy0 + y2 - 4)
+                if y2 - y1 >= self.sit_height() + 10 and top + 20 <= floor <= bottom and floor <= h - 2:
+                    out.append((floor, a, b, canvas))
+            return out[:240]
         except (tk.TclError, TypeError, ValueError):
             return []
 
     def canvas_marks(self, canvas, ax, ay):
-        """Text and pictures drawn on a large canvas (the Supported sites tiles' names and
-        logos): the cat keeps clear of them like of controls."""
+        """Text and pictures drawn on a large canvas (the Supported sites list of names):
+        the cat keeps clear of them like of controls. Names and logos inside a tile are
+        not counted: the cat may sit anywhere on or in the tiles (owner, 19 Dec 2026)."""
         try:
             cw, ch = canvas.winfo_width(), canvas.winfo_height()
             if cw < 300 or ch < 150:
@@ -678,12 +683,24 @@ class Mascot:
             cx0 = canvas.winfo_rootx() - ax - canvas.canvasx(0)
             cy0 = canvas.winfo_rooty() - ay - canvas.canvasy(0)
             vy0, vy1 = canvas.canvasy(0), canvas.canvasy(ch)
+            bg = str(canvas.cget('bg')).lower()
+            items = canvas.find_all()[:1500]
+            tiles = []
+            for item in items:
+                if canvas.type(item) in ('polygon', 'rectangle'):
+                    fill = str(canvas.itemcget(item, 'fill')).lower()
+                    box = canvas.bbox(item)
+                    if fill and fill != bg and box and box[3] - box[1] >= 24:
+                        tiles.append(box)
             out = []
-            for item in canvas.find_all()[:1500]:
+            for item in items:
                 if canvas.type(item) not in ('text', 'image') or canvas.itemcget(item, 'state') == 'hidden':
                     continue
                 box = canvas.bbox(item)
                 if not box or box[3] < vy0 or box[1] > vy1:
+                    continue
+                mx, my = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+                if any(t[0] <= mx <= t[2] and t[1] <= my <= t[3] for t in tiles):
                     continue
                 x1, y1, x2, y2 = box
                 out.append((int(cx0 + x1), int(cy0 + y1), int(cx0 + x2), int(cy0 + y2)))
