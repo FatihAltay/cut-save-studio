@@ -11,7 +11,7 @@ import customtkinter
 from desktop_theme_control import ThemeButton
 from desktop_workspace_colors import PALETTES
 from PIL import ImageGrab
-faulthandler.dump_traceback_later(80,exit=True)
+faulthandler.dump_traceback_later(240,exit=True)  # 15 cases; each tab switch settles under a still picture
 factory=desktop_app.create_app
 errors=[];rows=[];index=0
 cases=[('indir',theme,width,height,scale) for scale in (1,1.25,1.5) for width,height in ((1300,880),(1050,720)) for theme in ('dark','light')]
@@ -38,7 +38,7 @@ def create():
             assert isinstance(app.theme_switch,ThemeButton)
             assert not app._prototype_original_theme_switch.winfo_ismapped()
             workspace=app.design_workspace
-            assert app.winfo_ismapped() and app.state()=='normal'
+            assert app.winfo_ismapped() and app.state()=='normal',(app.winfo_ismapped(),app.state(),app.wm_geometry(),app.attributes('-alpha'))
             marker=workspace.nav_markers['indir']
             print('STATE',tab,app.state(),app.winfo_ismapped(),app.service_selected,marker.place_info(),app.nav_frame.winfo_ismapped(),flush=True)
             if tab=='indir':
@@ -66,10 +66,13 @@ def create():
                              nonblack=any(b>0 for a,b in shot.convert('RGB').getextrema())))
             index+=1
             if index<len(cases):select()
-            else:app.quit()
+            else:stop()
         except Exception as exc:
             import traceback
-            errors.append(traceback.format_exc());app.quit()
+            errors.append(traceback.format_exc());print('ERROR',errors[-1],flush=True);stop()
+    def stop():
+        # A quit during a transition's nested event loop is lost: ask until mainloop() returns.
+        app.quit();app.after(50,stop)
     app.after(1200,select)
     original_loop=app.mainloop
     def loop():

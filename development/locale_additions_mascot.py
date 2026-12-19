@@ -239,3 +239,18 @@ PURR = {
 SOURCES += list(PURR['tr'][:3]) + ['Miyav ve mırlama: ' + MEOW_CREDIT]
 for _code, (_sounds, _options, _howto, _credit) in PURR.items():
     T[_code] = T[_code] + [_sounds, _options, _howto, _credit.format(c=MEOW_CREDIT)]
+
+# Volume setting (fourth batch); the code appends ': %N' itself.
+VOLUME = {
+    'tr': 'Kedi ses düzeyi', 'en': 'Cat volume', 'de': 'Katzenlautstärke', 'es': 'Volumen del gato',
+    'pt': 'Volume do gato', 'nl': 'Kattenvolume', 'fr': 'Volume du chat', 'it': 'Volume del gatto',
+    'ru': 'Громкость кота', 'uk': 'Гучність кота', 'ar': 'مستوى صوت القطة', 'ja': '猫の音量',
+    'az': 'Pişik səs səviyyəsi', 'tk': 'Pişik ses güýji', 'uz': 'Mushuk ovoz balandligi', 'crh': 'Mışıq ses seviyesi',
+    'gag': 'Pisi ses düzeyi', 'kaa': 'Pıshıq dawıs dárejesi', 'kk': 'Мысық дыбыс деңгейі', 'ky': 'Мышык үн деңгээли',
+    'tt': 'Мәче тавыш көче', 'ba': 'Бесәй тауыш көсө', 'cv': 'Кушак сасси шайӑнӑвӗ', 'sah': 'Куоска саҥатын күүһэ',
+    'tyv': 'Диис үнүнүң күжү', 'alt': 'Киске ӱнниҥ кӱчи', 'kjh': 'Мосха үнінің кӱзі', 'cjs': 'Мыска ӱнниң кӱчи',
+    'kum': 'Мишик тавушну кючю', 'krc': 'Киштик тауушну кючю', 'nog': 'Мысык тавыс куьши', 'ug': 'مۈشۈك ئاۋاز دەرىجىسى',
+}
+SOURCES += ['Kedi ses düzeyi']
+for _code, _value in VOLUME.items():
+    T[_code] = T[_code] + [_value]

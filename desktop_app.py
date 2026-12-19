@@ -38,12 +38,39 @@ def create_app(studio=None):
         # Run the polish layer's periodic pass once on the settled page, so its
         # first tick cannot move anything after the window is shown.
         hooks.append(polish.settle_once)
+    url_panel = getattr(app, 'public_url_panel', None)
+    if url_panel is not None and hasattr(url_panel, 'show_resolve'):
+        # Resolve shows only with a link: hide it before the window appears, not on the first poll.
+        hooks.insert(0, lambda: url_panel.show_resolve(bool(url_panel.url.get().strip())))
     reveal_when_settled(app, before_show=hooks)
-    # The cat mascot is decoration: it must never stop the app from starting.
-    try:
-        from desktop_mascot import install as install_mascot
-        install_mascot(app)
-    except Exception:
-        import logging
-        logging.getLogger(__name__).exception('mascot not started')
+    # The cat mascot is decoration: it must never stop the app from starting. It starts once
+    # the window is shown (window_reveal sets alpha 1), on the settled page: started during
+    # the startup layout passes, the cards under it moved and it fell into the footer.
+    def start_cat(tries=[0]):
+        try:
+            shown = float(app.attributes('-alpha')) >= 0.99
+        except Exception:
+            return
+        tries[0] += 1
+        if not shown and tries[0] < 60:
+            app.after(100, start_cat); return
+        try:
+            from desktop_mascot import install as install_mascot
+            install_mascot(app)
+        except Exception:
+            import logging
+            logging.getLogger(__name__).exception('mascot not started')
+    app.after(100, start_cat)
+    # CTk's first mainloop() withdraws a window it has not seen through its own update(),
+    # recolours the title bar, runs a nested update() until the event queue is idle and only
+    # then shows the window again. With the periodic passes (and the cat) that queue is
+    # rarely idle: the window stayed hidden for seconds and the reveal above ran unseen.
+    # The title bar colour was already set in CTk's constructor (which left it withdrawn).
+    # So: map it here (still at alpha 0 until window_reveal shows it) and tell CTk it exists.
+    if getattr(app, '_window_exists', True) is False:
+        app._window_exists = True
+        try:
+            app.deiconify()
+        except Exception:
+            pass
     return app

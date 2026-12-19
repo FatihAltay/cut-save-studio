@@ -99,6 +99,9 @@ def initialize(original):
                  # Audio-only source / nothing downloadable: composed from reviewed words only.
                  audio_only=s['audio']+' · '+c['outputs']+': MP3 / WAV / FLAC / AAC',
                  no_media=s['source_unavailable'])
+    from download_resolve_copy import KEYS as RESOLVE_KEYS, RESOLVE
+    for code,values in RESOLVE.items():   # Resolve button (tr/en/ar come from the panel itself)
+        if code in CATALOGS:CATALOGS[code].update(zip(RESOLVE_KEYS,values))
     import site_support
     for code,catalog in CATALOGS.items():catalog.update(site_support.rows(code))
     for code,catalog in CATALOGS.items():

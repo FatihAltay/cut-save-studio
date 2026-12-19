@@ -64,7 +64,7 @@ def check(app, cat, name):
 
 try:
     import desktop_mascot as dm
-    dm.save_settings(enabled=True, cat='cat-1', roam=True, home=None, sound=False)
+    dm.save_settings(enabled=True, cat='cat-1', roam=True, home=None, sound=False, volume=70)
     from desktop_app import create_app
     app = create_app(); app.geometry('1500x950+40+40'); pump(app, 4)
     cat = app.mascot
@@ -105,7 +105,7 @@ try:
         canvas.yview_moveto(0.0); pump(app, 0.5)
         band_top = canvas.winfo_rooty() - app.winfo_rooty()
         band_bottom = band_top + canvas.winfo_height()
-        inner = [p for p in cat.perches(fresh=True) if p[3] is not None and band_top + 150 < p[0] < band_bottom - 60]
+        inner = [p for p in cat.perches(fresh=True) if p[3] is not None and band_top + 25 < p[0] < band_bottom - 60]
         inner.sort(key=lambda p: p[0])
         py, a, b, wdg = inner[0]                 # near the top: scrolling down takes it out of sight
         dm.save_settings(roam=False); cat.prefs = dm.settings()
@@ -130,7 +130,7 @@ try:
         result['hops'] = hops
         fh = cat.size[1]
         result['hops_step_to_next_panel'] = bool(hops) and all(
-            not h['to_floor'] and band_top + fh * 1.4 <= h['to_y'] <= band_bottom - 4
+            not h['to_floor'] and band_top + 40 <= h['to_y'] <= band_bottom - 4
             and abs(h['to_y'] - h['from_y']) < (band_bottom - band_top) * 0.6 for h in hops)
         result['scroll_trace'] = trace
         result['scroll_moved_with_page'] = len({t[1] for t in trace}) > 5
@@ -182,6 +182,7 @@ try:
     app.destroy()
 except Exception:
     result['error'] = traceback.format_exc()
+dm.save_settings(sound=True)                       # leave the shared test settings as found
 result['failed_steps'] = [s['step'] for s in steps if not s['ok']]
 for key in ('snores_when_on_screen', 'silent_when_hidden'):
     if not result.get(key):

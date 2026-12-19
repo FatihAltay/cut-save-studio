@@ -102,7 +102,9 @@ try:
  w.execution_footer.cancel._canvas.focus_force();pump(50);w.execution_footer.cancel._canvas.event_generate('<Return>');pump(50)
  assert cancelled==[True],cancelled;report['cancel_keyboard_callback_once']=True
  app.btn_donustur_iptal.configure(command=original_cancel,state=original_state)
- for tab in ('indir','convert','edit'):
+ tabs=[t for t in ('indir','convert','pixel','sites','edit') if t in w.nav_markers]  # the editor tab was removed
+ assert {'indir','convert'}<=set(tabs),sorted(w.nav_markers)
+ for tab in tabs:
   app.sekme_degistir(tab);pump();app.refresh_navigation();pump()
   assert w.nav_markers[tab].winfo_ismapped(),tab
  report['nav_indicators']=True;report['missing_keys']=sorted(MISSING);assert not MISSING,MISSING

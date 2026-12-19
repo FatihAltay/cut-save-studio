@@ -492,19 +492,36 @@ class Polish:
             mapped = app.winfo_ismapped()
         except tk.TclError:
             mapped = False
+        if getattr(self, 'picture_pending', False):
+            # Called from the event turn that paints the picture: running now
+            # would show the change before the picture is up. It runs under
+            # the same picture as soon as that is shown.
+            self.deferred.append(action)
+            return None
         if self.switching or not mapped:
             return action()
         self.switching = True
         box = self.content_box() if area == 'content' else self.window_box()
-        snapshot = self.snapshot(box)
+        self.picture_pending = True
+        self.deferred = []
+        self.watch_maps()
+        try:
+            snapshot = self.snapshot(box)
+        finally:
+            self.picture_pending = False
         if snapshot is None and area == 'content':
             self.cover()
         try:
-            return action()
+            result = action()
+            while self.deferred:
+                self.deferred.pop(0)()
+            return result
         finally:
             try:
                 self.flush_repaint()
                 self.settle_now(cover=snapshot is None and area == 'content', min_s=min_s)
+                if snapshot is not None:
+                    self.paint_all()
             finally:
                 self.switching = False
                 if snapshot is not None:
@@ -517,6 +534,51 @@ class Polish:
                     self.curtain.place_forget()
                 except tk.TclError:
                     pass
+
+    def watch_maps(self):
+        """Remember controls that appear (are mapped) while frozen."""
+        self.mapped_frozen = []
+        if getattr(self, '_map_binding', None) is None:
+            def mapped(event):
+                if self.switching and isinstance(getattr(event, 'widget', None), tk.Misc):
+                    self.mapped_frozen.append(event.widget)
+            self._map_binding = self.app.bind_all('<Map>', mapped, add='+')
+
+    def paint_all(self):
+        """Paint the controls that appeared under the picture before it goes.
+
+        A control mapped while the picture lay over it was sometimes never
+        painted (filmed: Pixel Art's disabled 'Tümünü kaydet' showed a black
+        box where its text belongs, until something else repainted it).
+        Only those controls (topmost ones; children come along): repainting
+        the whole window added 3-7 s to a theme change. Invalidate only: no
+        RDW_ERASE (that flashed columns black).
+        """
+        widgets = getattr(self, 'mapped_frozen', None) or []
+        self.mapped_frozen = []
+        if os.name != 'nt' or not widgets:
+            return
+        roots, seen = [], set()
+        for widget in widgets:
+            try:
+                if not widget.winfo_exists() or not widget.winfo_ismapped():
+                    continue
+                name = str(widget)
+            except tk.TclError:
+                continue
+            if name not in seen:
+                seen.add(name)
+                roots.append((name, widget))
+        names = {name for name, _ in roots}
+        roots = [w for name, w in roots if not any(name.startswith(other + '.') for other in names)]
+        try:
+            import ctypes
+            user32 = ctypes.windll.user32
+            for widget in roots:
+                user32.RedrawWindow(widget.winfo_id(), None, None, 0x0001 | 0x0080)  # INVALIDATE | ALLCHILDREN
+            self.app.update()
+        except Exception:
+            pass
 
     def flush_repaint(self):
         """A repaint queued by modern_repaint runs now, behind the picture."""
@@ -681,6 +743,7 @@ class Polish:
         # A small toggle settles in fewer turns than a whole page.
         needed = 2 if min_s < self.CURTAIN_MIN_S else 4
         last = None; stable = 0
+        self.layout_ms = 0.0
         while True:
             # tk.PanedWindow restacks its panes above siblings whenever it
             # re-arranges them, which put the half-built page over the cover.
@@ -691,7 +754,9 @@ class Polish:
                 return
             if cover:
                 self.curtain.lift()
+            measured = time.monotonic()
             current = _layout(self.app)
+            self.layout_ms += (time.monotonic() - measured) * 1000
             stable = stable + 1 if current == last else 0
             last = current
             waited = time.monotonic() - start
@@ -717,7 +782,7 @@ class Polish:
             self.app.update()
             time.sleep(0.02)
         # For measurements (development/check_transition_glitches_hidden.py).
-        self.last_settle = {'loop_ms': round((looped - start) * 1000), 'passes_ms': round((passed - looped) * 1000),
+        self.last_settle = {'loop_ms': round((looped - start) * 1000), 'layout_ms': round(self.layout_ms), 'passes_ms': round((passed - looped) * 1000),
                             'final_ms': round((time.monotonic() - passed) * 1000)}
 
     def content_box(self):
@@ -1024,7 +1089,8 @@ class Polish:
             except OSError:
                 pass
         label.configure(cursor='hand2')
-        label.bind('<Button-1>', open_folder, add='+')
+        from click_release import bind_click
+        bind_click(label, open_folder)  # on release, not when a drag starts on it
 
     def convert_actions(self):
         """File and folder pickers read as actions: glyph, left aligned."""
@@ -1193,6 +1259,27 @@ class Polish:
             theme._scs_frozen = True
             switch.callback = theme
         ws = self.ws
+        # Language: every label, width and the page layout change; filmed as
+        # 3-7 frames with half-translated pages.
+        picker = getattr(app, 'language_menu', None)
+        callback = getattr(picker, 'callback', None)
+        if callback is not None and not getattr(callback, '_scs_frozen', False):
+            def language(value, callback=callback):
+                return self.frozen(lambda: callback(value), area='window')
+            language._scs_frozen = True
+            picker.callback = language
+        # Choosing or dropping a file on Convert: preview, source box and
+        # settings column were filmed building up in 9 frames.
+        sources = getattr(app, 'conversion_sources', None)
+        if sources is not None and not getattr(sources, '_scs_frozen', False):
+            def conversion_sources(paths, sources=sources):
+                return self.frozen(lambda: sources(paths))
+            conversion_sources._scs_frozen = True
+            app.conversion_sources = conversion_sources
+            for drop in (getattr(app, 'conversion_drop', None), getattr(ws, 'preview_drop', None)):
+                if drop is not None and getattr(drop, 'callback', None) is not None:
+                    drop.callback = conversion_sources
+        self.freeze_dpi_change()
         # Other layers (modern_repaint) set these commands later; re-wrap
         # whenever the command is not ours.
         button = getattr(ws, 'advanced_button', None)
@@ -1205,9 +1292,94 @@ class Polish:
                     lambda: self.panel.switch_mode(cut), min_s=self.QUICK_MIN_S)
                 button.configure(command=button._scs_frozen)
 
+    def freeze_dpi_change(self):
+        """Moving to a monitor with another scaling: rescale under a picture.
+
+        CustomTkinter dims the window to 15 % while it rescales every widget,
+        then sets it back to 1.0, which on Windows drops the layered style and
+        shows a black frame (filmed: 34-45 frames over 2-5 s, 9 black). For
+        this window the rescale now runs under the still picture instead.
+        """
+        try:
+            from customtkinter.windows.widgets.scaling.scaling_tracker import ScalingTracker
+        except ImportError:
+            return
+        if getattr(ScalingTracker, '_scs_frozen', False):
+            return
+        ScalingTracker._scs_frozen = True
+        polish = self
+        original = ScalingTracker.check_dpi_scaling.__func__
+
+        def check_dpi_scaling(cls):
+            app = polish.app
+            try:
+                changed = (app in cls.window_dpi_scaling_dict and app.winfo_exists() and app.state() != 'iconic'
+                           and cls.get_window_dpi_scaling(app) != cls.window_dpi_scaling_dict[app])
+            except Exception:
+                changed = False
+            if changed:
+                def rescale():
+                    cls.window_dpi_scaling_dict[app] = cls.get_window_dpi_scaling(app)
+                    app.block_update_dimensions_event()
+                    try:
+                        cls.update_scaling_callbacks_for_window(app)
+                    finally:
+                        app.unblock_update_dimensions_event()
+                polish.frozen(rescale, area='window')
+            return original(cls)  # other windows, and the next check
+        ScalingTracker.check_dpi_scaling = classmethod(check_dpi_scaling)
+
+    def freeze_source_card(self):
+        """Download page: the link's title card appears/disappears under a picture.
+
+        It opens by itself when the link resolves and pushes the whole page
+        down; filmed as 4-7 half-moved frames. Only a change of its visibility
+        is frozen (its text updates are small and stay direct).
+        """
+        panel = self.panel
+        if getattr(panel, '_scs_card_frozen', False) or not hasattr(panel, 'show_card'):
+            return
+        panel._scs_card_frozen = True
+        show, hide = panel.show_card, panel.hide_card
+
+        def shown():
+            card = getattr(panel, 'card', None)
+            try:
+                return bool(card is not None and card.winfo_manager())
+            except tk.TclError:
+                return False
+
+        def wanted():
+            """What show_card() will decide: True, False, or None (no change)."""
+            try:
+                value = panel.url.get().strip()
+                if not panel.revealed or not value:
+                    return False
+                done = panel.metadata is not None and panel.inspected == value
+                quick = panel.quick.result if panel.quick and panel.quick.link == value and panel.quick.done.is_set() else None
+                title = (panel.metadata or {}).get('title') if done else (quick or {}).get('title')
+            except Exception:
+                return None
+            if not title:
+                return False if done else None
+            return True
+
+        def show_card():
+            want = wanted()
+            if want is not None and want != shown():
+                return self.frozen(show, min_s=self.QUICK_MIN_S)
+            return show()
+
+        def hide_card():
+            if shown():
+                return self.frozen(hide, min_s=self.QUICK_MIN_S)
+            return hide()
+        panel.show_card, panel.hide_card = show_card, hide_card
+
     def settle_once(self):
         """One full cosmetic pass (also run by window_reveal before showing)."""
         self.freeze_controls()
+        self.freeze_source_card()
         skip = getattr(self, 'skip', set())
         for name in ('style_buttons', 'round_fields', 'icons', 'sync_tabs', 'sync_footer',
                      'sync_transport', 'sync_chips', 'sync_resize_caption', 'sync_preview_aspect',

@@ -28,6 +28,8 @@ def _layout(window):
     stack = [window]
     while stack:
         widget = stack.pop()
+        if getattr(widget, '_background_helper', False):
+            continue        # the cat, its job list, the transition picture: they move on their own
         try:
             if not widget.winfo_ismapped():
                 continue

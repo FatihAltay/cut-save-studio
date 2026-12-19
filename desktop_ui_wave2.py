@@ -96,9 +96,10 @@ class Wave2:
         def toggle(event=None):
             self.details_open = not self.details_open
             label.refresh_language()
-        label.bind('<Button-1>', toggle, add='+')
+        from click_release import bind_click
+        bind_click(label, toggle, label)
         for child in label.winfo_children():
-            child.bind('<Button-1>', toggle, add='+')
+            bind_click(child, toggle, label)
         label.refresh_language()
 
     # 4 -- the cover area only takes room when there is a cover ----------

@@ -108,12 +108,22 @@ def mascot_section(panel, body):
     labels = mascot_sprites.labels()
     names = [tr(v) for v in labels.values()]
     keys = list(labels)
+    level_label = ctk.CTkLabel(body, text='', anchor='w')
+    volume = ctk.CTkSlider(body, from_=0, to=100, number_of_steps=10)
+    volume.set(prefs.get('volume', 70))
+
+    def show_level(value=None):
+        v = int(round(float(volume.get())))
+        level_label.configure(text=RawText(tr(Message('Kedi ses düzeyi')) + f': %{v}' if __import__('localization').language == 'tr' else tr(Message('Kedi ses düzeyi')) + f': {v}%'))
+    show_level()
     pick = ctk.CTkOptionMenu(body, values=names)
     pick.set(names[keys.index(prefs['cat'])] if prefs['cat'] in keys else names[0])
 
     def apply(*_):
         cat = keys[names.index(pick.get())] if pick.get() in names else prefs['cat']
-        dm.save_settings(enabled=bool(show.get()), roam=bool(roam.get()), sound=bool(sound.get()), cat=cat)
+        dm.save_settings(enabled=bool(show.get()), roam=bool(roam.get()), sound=bool(sound.get()), cat=cat,
+                         volume=int(round(float(volume.get()))))
+        show_level()
         mascot = getattr(tkinter._default_root, 'mascot', None)
         if mascot is not None:
             mascot.prefs = dm.settings(); mascot.last_drawn = None
@@ -121,6 +131,9 @@ def mascot_section(panel, body):
     show.pack(anchor='w', padx=8, pady=4)
     roam.pack(anchor='w', padx=8, pady=4)
     sound.pack(anchor='w', padx=8, pady=4)
+    level_label.pack(fill='x', padx=8, pady=(6, 0))
+    volume.configure(command=apply)
+    volume.pack(fill='x', padx=8, pady=(0, 6))
     pick.pack(fill='x', padx=8, pady=4)
     panel.help(body, 'Kedi çizimleri: Pet Cats Pack, LuizMelo (CC0). Kediye tıklayınca işler, sağ tıklayınca seçenekler açılır.')
     panel.help(body, 'Miyav ve mırlama: Cat Purr & Meow, Kerzoven (CC0).')
@@ -188,7 +201,8 @@ def contact_footer(parent):
     label = ctk.CTkLabel(parent, text=Message('İletişim için {0} adresine e-posta gönderebilirsiniz.', RawText(CONTACT_EMAIL)),
                          wraplength=345, justify='center', cursor='hand2', text_color=brand.TEXT_SECONDARY,
                          font=ctk.CTkFont(size=11))
-    label.bind('<Button-1>', lambda e: feedback_links.open_url(feedback_links.mail_url()))
+    from click_release import bind_click
+    bind_click(label, lambda: feedback_links.open_url(feedback_links.mail_url()))
     return label
 
 

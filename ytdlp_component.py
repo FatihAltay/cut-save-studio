@@ -120,8 +120,30 @@ class _SolverFinder(_Finder):
         return None
 
 
+_SOLVER_CACHE = {}
+
+
 def required_solver(zip_path):
-    """Solver version an update zip requires, or None for releases without one."""
+    """Solver version an update zip requires, or None for releases without one.
+
+    Remembered per file (path, size, mtime): reading the zip's directory of
+    ~1000 entries on every Settings open held the interpreter lock while the
+    drawer was being painted.
+    """
+    try:
+        stat = os.stat(zip_path)
+        key = (str(zip_path), stat.st_size, stat.st_mtime_ns)
+    except OSError:
+        key = None
+    if key is not None and key in _SOLVER_CACHE:
+        return _SOLVER_CACHE[key]
+    value = _read_required_solver(zip_path)
+    if key is not None:
+        _SOLVER_CACHE[key] = value
+    return value
+
+
+def _read_required_solver(zip_path):
     import re, zipfile
     try:
         with zipfile.ZipFile(zip_path) as z:

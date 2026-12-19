@@ -600,12 +600,25 @@ class URLPanel(PreviewNavigation,ctk.CTkFrame):
     def hide_card(self):
         if self.card is not None and self.card.winfo_manager():self.card.pack_forget()
         if self.card is not None:self.card_key=None
+    def show_resolve(self,show):
+        """The Resolve button only appears once there is a link to resolve (owner, 19 Dec 2026)."""
+        polish=getattr(self.app,'ui_polish',None)
+        button=getattr(polish,'resolve_button',None)
+        if button is None or getattr(self,'_resolve_shown',None)==show:return
+        try:
+            if show:
+                after=getattr(polish,'paste_button',None)
+                button.pack(side='left',padx=(8,0),**({'after':after} if after is not None and after.winfo_manager()=='pack' else {}))
+            else:button.pack_forget()
+        except Exception:return
+        self._resolve_shown=show
     def poll(self):
         if self.closed:return
         if getattr(self,'_asset_language',None)!=localization.language:
             from unified_download_ui import refresh as refresh_asset_copy
             refresh_asset_copy(self)
         value=self.url.get().strip()
+        self.show_resolve(bool(value))
         if value!=self.last:
             self.revealed=bool(value) and self.reveal_value==value
             self.quick=None;self.hide_card()

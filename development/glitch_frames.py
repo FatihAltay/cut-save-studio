@@ -11,6 +11,7 @@ Tk thread to pump messages and therefore only sees finished states.)
 Used by development/check_transition_glitches_hidden.py (hidden desktop only).
 """
 import ctypes
+import os
 import ctypes.wintypes as w
 import threading
 import time
@@ -43,7 +44,7 @@ user32.GetLayeredWindowAttributes.argtypes = [w.HWND, ctypes.POINTER(w.DWORD), c
                                               ctypes.POINTER(w.DWORD)]
 user32.PrintWindow.argtypes = [w.HWND, w.HDC, w.UINT]
 SRCCOPY = 0x00CC0020
-GWL_EXSTYLE, WS_EX_LAYERED, LWA_ALPHA = -20, 0x00080000, 0x2
+GWL_EXSTYLE, WS_EX_LAYERED, LWA_ALPHA, LWA_COLORKEY = -20, 0x00080000, 0x2, 0x1
 EnumProc = ctypes.WINFUNCTYPE(w.BOOL, w.HWND, w.LPARAM)
 
 
@@ -72,6 +73,16 @@ def layered_alpha(hwnd):
     if not user32.GetLayeredWindowAttributes(hwnd, ctypes.byref(key), ctypes.byref(alpha), ctypes.byref(flags)):
         return 255
     return alpha.value if flags.value & LWA_ALPHA else 255
+
+
+def colour_keyed(hwnd):
+    """A window drawn with a transparent colour key (the cat overlay)."""
+    if not user32.GetWindowLongW(hwnd, GWL_EXSTYLE) & WS_EX_LAYERED:
+        return False
+    key, alpha, flags = w.DWORD(), ctypes.c_ubyte(), w.DWORD()
+    if not user32.GetLayeredWindowAttributes(hwnd, ctypes.byref(key), ctypes.byref(alpha), ctypes.byref(flags)):
+        return False
+    return bool(flags.value & LWA_COLORKEY)
 
 
 def copy_client(hwnd, printwindow=False):
@@ -124,11 +135,16 @@ class Recorder:
         # hwnd -> PIL image the app put into that (layered) window; set from
         # the Tk thread when the picture window is shown.
         self.known = {}
+        # Per frame (time, cat box or None, cat covered by a window above it).
+        # The cat's pixels are not copied: reading its colour-keyed window
+        # would make this thread wait for the busy Tk thread.
+        self.cats = []
         self._stop = threading.Event()
         self._thread = None
 
     def start(self):
         self.frames = []
+        self.cats = []
         self.taken = 0
         self.last_time = 0.0
         self._stop.clear()
@@ -152,6 +168,8 @@ class Recorder:
                 shot = None
             now = time.perf_counter() - start
             if shot is not None:
+                shot, cat = shot
+                self.cats.append((now, cat))
                 self.taken += 1
                 self.last_time = now
                 # Only pictures that differ from the previous one are kept
@@ -166,18 +184,31 @@ class Recorder:
             return None
         left, top, width, height, raw = base
         layers = []
+        cat = None
+        above_cat = []
         for hwnd in process_windows(self.skip):
             if hwnd == self.main:
                 continue
             l, t, ww, hh = client_box(hwnd)
             if l >= left + width or t >= top + height or l + ww <= left or t + hh <= top:
                 continue
+            if colour_keyed(hwnd):
+                cat = (l - left, t - top, ww, hh)
+                continue
             alpha = layered_alpha(hwnd)
             if alpha == 0:
                 continue  # fully transparent: the user sees what is behind it
+            if cat is not None:
+                above_cat.append((l - left, t - top, ww, hh))
             known = self.known.get(hwnd)
             if alpha is not None and known is not None:
                 layers.append((l, t, ww, hh, known, alpha))
+                continue
+            if alpha is not None and not os.environ.get('SCS_GLITCH_PRINTWINDOW'):
+                # Another semi-transparent window of the app (the batch queue
+                # at 254/255): PrintWindow on it waited forever for a DWM frame
+                # on the hidden desktop and hung the whole scan. Not filmed;
+                # its own build-up was measured separately.
                 continue
             layer = copy_client(hwnd, printwindow=alpha is not None)
             if alpha is not None and (not user32.IsWindow(hwnd) or not user32.IsWindowVisible(hwnd)
@@ -187,7 +218,11 @@ class Recorder:
                 continue
             if layer is not None:
                 layers.append(layer + (alpha if alpha is not None else 255,))
-        return (left, top, width, height, raw, layers)
+        covered = False
+        if cat is not None:
+            cx, cy, cw, ch = cat
+            covered = any(x < cx + cw and cx < x + ww and y < cy + ch and cy < y + hh for x, y, ww, hh in above_cat)
+        return (left, top, width, height, raw, layers), (cat, covered)
 
 
 def to_image(shot):

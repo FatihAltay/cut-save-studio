@@ -28,7 +28,12 @@ import traceback
 
 OUT = sys.argv[1]
 os.makedirs(OUT, exist_ok=True)
+import faulthandler
+# Where a hanging run is stuck: every thread's stack once a minute.
+_stacks = open(os.path.join(OUT, 'stacks.txt'), 'w', encoding='utf-8')
+faulthandler.dump_traceback_later(60, repeat=True, file=_stacks)
 ONLY = set(sys.argv[2].split(',')) if len(sys.argv) > 2 and sys.argv[2] else None
+FULL = set(filter(None, os.environ.get('SCS_GLITCH_FULL', '').split(',')))
 SCALE = 2          # analyse every 2nd pixel
 DIFF = 40          # a pixel changed if one channel moved more than this
 SAME = 0.0012      # frames are the same picture below this changed fraction
@@ -170,6 +175,9 @@ def analyse(name, frames, trigger_at, content_origin, end_time):
         shown.append((start, first[1]))
     report['settle_ms'] = round(((final_reached or trigger_at) - trigger_at) * 1000)
     report['timeline'] = timeline
+    if name in FULL:  # every state at full size, for a closer look
+        for index, state in enumerate(states):
+            state[0][1].save(os.path.join(OUT, f'{name}_tam_{index:02d}.png'))
     sheet(name, initial[1], shown, final[1])
     sheet(name + '_durumlar', None, every, None)
     return report
@@ -207,7 +215,8 @@ result = {'transitions': {}}
 sys.setswitchinterval(0.0005)
 try:
     import desktop_mascot
-    desktop_mascot.SUPPORTED = False
+    if os.environ.get('SCS_GLITCH_NO_CAT'):
+        desktop_mascot.SUPPORTED = False  # the cat is on by default, as for the user
     # Never the user's own preferences (a legacy file in the home folder
     # wins over APPDATA): this run toggles the theme and the settings drawer.
     import StudioPro
@@ -291,10 +300,25 @@ try:
         report['settle_parts'] = getattr(polish, 'last_settle', None)
         polish.last_settle = None
         report['recorder_error'] = recorder.error
+        report.update(cat_report(recorder.cats, started - recorder_started[0]))
         result['transitions'][name] = report
         print(name, report, flush=True)
 
     recorder_started = [None]
+
+    def cat_report(cats, trigger):
+        """How long the cat was hidden or covered by another window of the app."""
+        before = [c for t, c in cats if t <= trigger]
+        had_cat = bool(before) and before[-1][0] is not None
+        hidden = covered = 0.0
+        after = [(t, c) for t, c in cats if t > trigger]
+        ends = [t for t, _ in after[1:]] + ([after[-1][0] + 0.006] if after else [])
+        for (t, c), t2 in zip(after, ends):
+            if had_cat and c[0] is None:
+                hidden += t2 - t
+            if c[1]:
+                covered += t2 - t
+        return {'cat_present': had_cat, 'cat_hidden_ms': round(hidden * 1000), 'cat_covered_ms': round(covered * 1000)}
 
     # Recorder keeps its own clock; remember the wall time it starts.
     original_run = Recorder._run
@@ -328,6 +352,43 @@ try:
             target.event_generate('<MouseWheel>', delta=-120, x=20, y=20, when='now')
             app.update(); time.sleep(0.03)
 
+    import localization
+    label = localization.LANGUAGES
+
+    def language(code):
+        return lambda: app.language_menu.callback(label[code])
+
+    def size(geometry):
+        return lambda: app.geometry(geometry)
+
+    def zoom(state):
+        return lambda: app.state(state)
+
+    from customtkinter.windows.widgets.scaling.scaling_tracker import ScalingTracker
+    real_dpi = ScalingTracker.get_window_dpi_scaling
+
+    def dpi(factor):
+        # Moving the window to a monitor with another scaling: CTk notices the
+        # new DPI in its periodic check and rescales every widget.
+        def move():
+            if factor is None:
+                ScalingTracker.get_window_dpi_scaling = real_dpi
+            else:
+                ScalingTracker.get_window_dpi_scaling = classmethod(lambda cls, window: factor)
+        return move
+
+    photo = os.path.join(OUT, 'ornek.png')
+    from PIL import Image as _Image, ImageDraw as _Draw
+    sample = _Image.new('RGB', (1280, 720), '#3a6ea5')
+    _Draw.Draw(sample).ellipse((440, 160, 840, 560), fill='#f2c14e')
+    sample.save(photo)
+
+    def wheel_download():
+        body = panel.body
+        for _ in range(2):
+            body.event_generate('<MouseWheel>', delta=-120, x=20, y=20, when='now')
+            app.update(); time.sleep(0.03)
+
     steps = [
         ('ayarlar_ac', lambda: app.btn_settings.invoke()),
         ('ayarlar_kapat', lambda: app.btn_settings.invoke()),
@@ -352,11 +413,23 @@ try:
         ('sekme_indir_donustur_acik', lambda: app.btn_nav_convert.invoke()),
         ('sekme_donustur_indir_acik', lambda: app.btn_nav_indir.invoke()),
         ('tema_koyu', lambda: app.theme_switch.toggle()),
+        ('dil_ingilizce', language('en')),
+        ('dil_turkce', language('tr')),
+        ('kaydir_indir_2_tik', wheel_download),
+        ('pencere_kucult_boyut', size('1180x780+40+40')),
+        ('pencere_buyut_boyut', size('1500x950+40+40')),
+        ('pencere_tam_ekran', zoom('zoomed')),
+        ('pencere_normal', zoom('normal')),
+        ('dpi_125', dpi(1.25)),
+        ('dpi_100', dpi(None)),
+        ('sekme_indir_donustur_2', lambda: app.btn_nav_convert.invoke()),
+        ('dosya_onizleme', lambda: app.conversion_sources([photo])),
+        ('sekme_donustur_indir_2', lambda: app.btn_nav_indir.invoke()),
     ]
     prepare = {'kaynak_karti_ac': source_card_link}
     for name, action in steps:
         try:
-            film(name, action, after=2.2 if name.startswith('tema') else 1.6, prepare=prepare.get(name))
+            film(name, action, after=2.2 if name.startswith(('tema', 'dil', 'dpi', 'dosya')) else 1.6, prepare=prepare.get(name))
         except Exception:
             result['transitions'][name] = {'error': traceback.format_exc()}
     app.destroy()
@@ -364,7 +437,7 @@ except Exception:
     result['error'] = traceback.format_exc()
 totals = {}
 for report in result['transitions'].values():
-    for key in ('intermediate', 'fade', 'blank', 'black', 'revisit', 'glitch_ms'):
+    for key in ('intermediate', 'fade', 'blank', 'black', 'revisit', 'glitch_ms', 'cat_hidden_ms', 'cat_covered_ms'):
         totals[key] = totals.get(key, 0) + report.get(key, 0)
 result['totals'] = totals
 with open(os.path.join(OUT, 'result.json'), 'w', encoding='utf-8') as handle:

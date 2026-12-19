@@ -113,7 +113,7 @@ try:
     dm.play = lambda path: sounds.append(str(path)) or path
     dm.stop_sound = lambda: None
     # Start from defaults: no saved home, yellow cat, wandering off until the wander test.
-    dm.save_settings(enabled=True, cat='cat-1', roam=False, home=None)
+    dm.save_settings(enabled=True, cat='cat-1', roam=False, home=None, sound=True, volume=70)
     app = create_app(); app.geometry('1500x950+40+40'); pump(app, 4)
     cat = app.mascot
     checks['mascot_installed_and_visible'] = cat is not None and cat.visible and cat.top.winfo_viewable()
@@ -280,9 +280,14 @@ try:
     notes['scroll_attempted'] = scrolled
     # Owner's rule (18 Dec 2026): the cat moves with the page and hops onto what stays visible.
     checks['cat_stays_visible_while_scrolling'] = cat.visible and any(abs(cat.feet[1] - p[0]) < 4 for p in cat.perches(fresh=True))
+    # The cat may also walk meanwhile: compare its place inside the window with where its feet are.
+    def offset():
+        return (cat.top.winfo_rootx() - app.winfo_rootx() - round(cat.feet[0]),
+                cat.top.winfo_rooty() - app.winfo_rooty() - round(cat.feet[1]))
+    before_move = offset()
     app.geometry('1500x950+140+90'); pump(app, 1.0)
-    moved = (cat.top.winfo_rootx(), cat.top.winfo_rooty())
-    checks['cat_follows_window_move'] = (moved[0] - after[0], moved[1] - after[1]) == (100, 50)
+    notes['window_move_offsets'] = [before_move, offset()]
+    checks['cat_follows_window_move'] = all(abs(u - v) <= 1 for u, v in zip(before_move, offset()))
 
     # Another cat, light theme.
     cat.set_cat('cat-2'); pump(app, 0.8)
@@ -292,30 +297,36 @@ try:
     shot(app, '12_acik_tema.png', [cat.top])
     app.apply_theme('dark', True); pump(app, 1.0)
 
-    # Tab change: the cat jumps onto the new tab's button in the left rail, then into the new page.
+    # Tab change (owner, 19 Dec): the cat is simply in the new tab, on a card, no detour over the rail.
     rail_edge = app.nav_frame.winfo_rootx() - app.winfo_rootx() + app.nav_frame.winfo_width()
     trips = {}
     real_jump = cat.start_jump
     for tab in ('convert', 'pixel', 'sites', 'indir'):
         jumps = []
         cat.start_jump = lambda tx, ty, widget=None, j=jumps: (j.append([int(tx), int(ty)]), real_jump(tx, ty, widget))[1]
-        app.sekme_degistir(tab)
-        t0 = time.time(); shot_taken = False
-        while time.time() - t0 < 4:
-            pump(app, 0.05)
-            if cat.mode == 'pause' and not shot_taken and tab == 'convert':
-                shot(app, '14_sekme_gecisi_rayda.png', [cat.top]); shot_taken = True
-        trips[tab] = {'jumps': jumps, 'end': [int(v) for v in cat.feet], 'mode': cat.mode}
+        app.sekme_degistir(tab); pump(app, 1.0)
+        on_card = any(abs(cat.feet[1] - p[0]) < 4 and p[1] - 4 <= cat.feet[0] <= p[2] + 4 for p in cat.perches(fresh=True))
+        trips[tab] = {'jumps': jumps, 'end': [int(v) for v in cat.feet], 'mode': cat.mode, 'on_card': on_card}
+        if tab == 'convert':
+            shot(app, '14_sekme_donustur.png', [cat.top])
     cat.start_jump = real_jump
     notes['tab_trips'] = trips
-    notes['rail_edge'] = rail_edge
-    checks['tab_change_jumps_to_rail_then_page'] = all(
-        len(t['jumps']) >= 2 and t['jumps'][0][0] <= rail_edge + cat.size[0] // 2 and t['jumps'][1][0] > rail_edge
-        for t in trips.values())
-    checks['tab_trip_ends_on_page'] = all(t['end'][0] > rail_edge and cat.visible for t in trips.values())
+    checks['tab_change_no_rail_detour'] = all(not any(j[0] <= rail_edge + 10 for j in t['jumps']) for t in trips.values())
+    checks['tab_change_lands_on_page'] = all(t['end'][0] > rail_edge and cat.visible for t in trips.values())
+    checks['tab_change_on_a_card'] = all(t['on_card'] or t['end'][1] >= app.winfo_height() - 4 for t in trips.values())
     notes['covers_after_trip'] = cat.covers(*cat.feet)
-    checks['tab_trip_lands_clear_of_buttons'] = cat.covers(*cat.feet) == 0
-    shot(app, '15_sekme_gecisi_indi.png', [cat.top])
+    shot(app, '15_sekme_indir.png', [cat.top])
+    # Only visible cards count as places to stand.
+    notes['perch_kinds'] = sorted({type(p[3]).__name__ for p in cat.perches(fresh=True) if p[3] is not None})
+    checks['perches_are_cards'] = all(cat.is_card(p[3]) for p in cat.perches(fresh=True) if p[3] is not None)
+    # The Resolve button only shows with a link in the box.
+    panel = app.public_url_panel
+    panel.url.set(''); pump(app, 0.5)
+    hidden_empty = not app.ui_polish.resolve_button.winfo_ismapped()
+    panel.url.set('https://www.youtube.com/watch?v=jNQXAC9IVRw'); pump(app, 0.5)
+    shown_link = app.ui_polish.resolve_button.winfo_ismapped()
+    panel.url.set(''); pump(app, 0.5)
+    checks['resolve_button_only_with_a_link'] = hidden_empty and shown_link and not app.ui_polish.resolve_button.winfo_ismapped()
 
     # Settings: the cat section with its switches, the cat picker and the credits.
     app.toggle_settings(); pump(app, 1.5)

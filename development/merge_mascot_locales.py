@@ -19,7 +19,7 @@ for code, values in T.items():
     for source in BALLOONS:
         if len(entries[source]) > LIMIT:
             problems.append(f'{code}: balloon too long {entries[source]!r}')
-    if CREDIT not in entries[SOURCES[20]] or MEOW_CREDIT not in entries[SOURCES[22]] or MEOW_CREDIT not in entries[SOURCES[-1]] or not all(v.strip() for v in values):
+    if CREDIT not in entries[SOURCES[20]] or MEOW_CREDIT not in entries[SOURCES[22]] or MEOW_CREDIT not in entries[SOURCES[26]] or not all(v.strip() for v in values):
         problems.append(f'{code}: credit or empty value')
 if problems:
     raise SystemExit('\n'.join(problems))

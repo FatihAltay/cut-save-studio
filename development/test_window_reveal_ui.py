@@ -22,13 +22,15 @@ app = create_app(mod.studio)
 errors = []; app.report_callback_exception = lambda t, v, tb: errors.append(repr(v))
 assert float(app.attributes('-alpha')) == 0.0, 'window visible during construction'
 
-after_show = []; last = [None]
+after_show = []; last = [None, None]
 def tick():
     shown = [t for name, t in events if name == 'show']
-    current = window_reveal._layout(app)
-    if shown and last[0] is not None and current != last[0]:
-        after_show.append(round(time.monotonic() - shown[0], 3))
-    last[0] = current
+    current = window_reveal._layout(app); now = time.monotonic()
+    # Compare two layouts both taken after the reveal: the first one after it used to be
+    # compared with a layout from before it, so a change made just before the reveal counted.
+    if shown and last[0] is not None and last[1] >= shown[0] and current != last[0]:
+        after_show.append(round(now - shown[0], 3))
+    last[0], last[1] = current, now
     if shown and time.monotonic() - shown[0] > 1.5: app.quit()
     else: app.after(30, tick)
 app.after(0, tick); app.mainloop()

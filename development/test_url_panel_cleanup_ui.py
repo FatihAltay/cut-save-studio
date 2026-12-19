@@ -19,11 +19,18 @@ AUDIO = 'http://soundcloud.com/ethmusic/lostin-powers-she-so-heavy'
 VIDEO = 'https://raw.githubusercontent.com/mdn/shared-assets/main/videos/flower.mp4'
 
 def wait_for(predicate, seconds=120):
+    # A quit that fires during a transition's nested event loop (the tab switch runs
+    # update() under a still picture) is lost; keep asking until mainloop() returned.
     deadline = time.monotonic() + seconds
+    timer = [None]
+    def stop():
+        app.quit(); timer[0] = app.after(50, stop)
     def check():
-        if predicate() or time.monotonic() > deadline: app.quit()
-        else: app.after(250, check)
-    app.after(250, check); app.mainloop()
+        if predicate() or time.monotonic() > deadline: stop()
+        else: timer[0] = app.after(250, check)
+    timer[0] = app.after(250, check); app.mainloop()
+    if timer[0] is not None:
+        app.after_cancel(timer[0])
 
 def visible(widget):
     return bool(widget.winfo_manager())

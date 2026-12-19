@@ -8,6 +8,11 @@ import localization
 from localization import RawText
 
 HEADER_TITLE_SIZE = 20
+
+
+def brand_surface():
+    import ui_theme
+    return ui_theme.SURFACE
 DRAWER_ACTION_HEIGHT = 40
 
 
@@ -58,7 +63,33 @@ class Wave3:
         app = self.app
         original = app.toggle_settings
 
+        kept = {}
+
         def toggle():
+            drawer = getattr(app, 'settings_drawer', None)
+            if drawer is not None:
+                # Closing: keep the built drawer (building it takes ~3 s) and
+                # show it again next time if nothing it displays has changed.
+                try:
+                    drawer.grid_remove()
+                    app.settings_drawer = None
+                    app.btn_settings.configure(fg_color='transparent')
+                    kept['drawer'], kept['inputs'] = drawer, self.drawer_inputs()
+                    return None
+                except tk.TclError:
+                    kept.clear()
+                    return original()
+            old = kept.pop('drawer', None)
+            if old is not None:
+                try:
+                    if old.winfo_exists() and kept.get('inputs') == self.drawer_inputs():
+                        app.settings_drawer = old
+                        old.grid()
+                        app.btn_settings.configure(fg_color=brand_surface())
+                        return None
+                    old.destroy()
+                except tk.TclError:
+                    pass
             result = original()
             drawer = getattr(app, 'settings_drawer', None)
             if drawer is not None:
@@ -73,6 +104,24 @@ class Wave3:
                 if close is not None:
                     close.configure(command=clicked)
             return result
+
+        def drop_kept():
+            """A theme or language change makes the kept drawer stale; painting
+            its hidden controls made a theme change ~5 s slower."""
+            old = kept.pop('drawer', None)
+            kept.clear()
+            if old is not None:
+                try:
+                    old.destroy()
+                except tk.TclError:
+                    pass
+        for name in ('apply_theme', 'change_language'):
+            method = getattr(app, name, None)
+            if callable(method):
+                def wrapped(*args, _method=method, **kwargs):
+                    drop_kept()
+                    return _method(*args, **kwargs)
+                setattr(app, name, wrapped)
 
         def clicked():
             # Built, placed, moved below the header and restyled: filmed as
@@ -89,6 +138,36 @@ class Wave3:
                 clicked()
                 return 'break'
         app.bind('<Escape>', escape, add='+')
+
+    def drawer_inputs(self):
+        """Everything the drawer shows that can change while it is closed."""
+        import os
+        import localization
+        app = self.app
+        files = []
+        try:
+            import StudioPro
+            from platform_compat import modern_preference_file
+            for path in (StudioPro.SETTINGS_FILE, modern_preference_file('mascot.json')):
+                try:
+                    stat = os.stat(path)
+                    files.append((str(path), stat.st_size, stat.st_mtime_ns))
+                except OSError:
+                    files.append((str(path), None))
+        except Exception:
+            files.append(None)
+
+        def value(name):
+            item = getattr(app, name, None)
+            try:
+                return item.get() if hasattr(item, 'get') else item
+            except Exception:
+                return None
+        return (tuple(files), localization.language,
+                getattr(getattr(app, 'theme_transition', None), 'value', None),
+                value('hedef_klasor'), value('c_hedef_klasor'), value('cookie_dosyasi'), value('cookie_enabled'),
+                value('image_metadata'), value('image_lossless'),
+                app.nav_frame._get_widget_scaling() if hasattr(app, 'nav_frame') else None)
 
     @staticmethod
     def drawer_close_button(drawer):
@@ -208,7 +287,8 @@ class Wave3:
                 widget.configure(cursor='hand2')
             except tk.TclError:
                 pass
-            widget.bind('<Button-1>', lambda event: action(), add='+')
+            from click_release import bind_click
+            bind_click(widget, action, card)
         canvas = getattr(card, '_canvas', None)
         if canvas is not None:
             canvas.configure(takefocus=1)
