@@ -36,7 +36,7 @@ class Tests(unittest.TestCase):
         self.assertEqual((row['plan']['output']['width'], row['plan']['output']['height']), (642, 360))
         self.assertEqual(row['plan']['clips'][0], {
             'source_id': 'used', 'start_frame': 1, 'end_frame': 3,
-            'text': 'caption', 'audio_muted': False, 'link_id': '',
+            'text': 'caption', 'audio_muted': False, 'link_id': '', 'audio_settings': None,
         })
         self.assertEqual(self.plan.sources, (self.unused, self.used))
         self.assertIsNone(self.plan.output.width)
@@ -46,6 +46,16 @@ class Tests(unittest.TestCase):
         self.queue.run(jid, renderer, lambda _: None)
         self.assertEqual(captured[0].duration(), self.plan.duration())
         self.assertEqual(captured[0].clips, self.plan.clips)
+
+    def test_clip_audio_settings_survive_the_queue(self):
+        from edit_models import AudioSettings
+        clip = replace(self.plan.clips[0], audio_settings=AudioSettings())
+        jid, row = self.saved(replace(self.plan, clips=(clip,)))
+        self.assertIsInstance(row['plan']['clips'][0]['audio_settings'], dict)
+        captured = []
+        renderer = type('Renderer', (), {'cancelled': threading.Event(), 'render': lambda _, p, *a: captured.append(p) or {'path': self.root / 'synthetic-result'}})()
+        self.queue.run(jid, renderer, lambda _: None)
+        self.assertEqual(captured[0].clips, (clip,))
 
     def test_explicit_canvas_and_first_used_source_defaults_are_preserved(self):
         _, row = self.saved(replace(self.plan, output=replace(self.plan.output, width=800, height=600)))

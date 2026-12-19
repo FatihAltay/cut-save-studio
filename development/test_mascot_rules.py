@@ -325,8 +325,11 @@ try:
                     pump(app, 0.05)
                 landed = [int(v) for v in cat.feet]
                 # Landing in front of a button, the cat steps along the same card to a free spot: allowed.
+                # No card below with room (the Supported sites tiles are full of names and logos):
+                # it falls to the window floor and jumps up onto the nearest card with room.
+                via_floor = landed[1] >= app.winfo_height() - 6
                 t0 = time.time()
-                while time.time() - t0 < 6 and cat.mode in ('walk', 'run'):
+                while time.time() - t0 < 6 and cat.mode in ('walk', 'run', 'jump'):
                     pump(app, 0.05)
                 pump(app, 0.2)
                 found = card_under(app, cat) if cat.mode not in MOVING else None
@@ -334,11 +337,13 @@ try:
                 drop = {'tab': tab, 'dropped_at': [tx, ty], 'landed': landed, 'final': [int(v) for v in cat.feet],
                         'mode': cat.mode, 'card': describe(found[0]) if found else None,
                         'below': landed[1] >= ty - 2,
-                        'same_column': abs(landed[0] - cat.clamp(tx, ty)[0]) <= 2,
+                        # A cat that runs aside on landing is a step or two further when measured.
+                        'same_column': abs(landed[0] - cat.clamp(tx, ty)[0]) <= (24 if stepped else 2),
                         'stayed_on_card': abs(cat.feet[1] - landed[1]) <= 2,
                         'stepped_aside': stepped,
                         'covers_after': [describe(w) for w in covered(app, cat, cat.current()[0] if cat.current() else 'sitting')]}
-                ok = (found is not None and drop['below'] and drop['same_column'] and drop['stayed_on_card']
+                drop['via_floor'] = via_floor
+                ok = (found is not None and drop['below'] and drop['same_column'] and (drop['stayed_on_card'] or via_floor)
                       and cat.mode not in ('walk', 'run') and not drop['covers_after'])
                 step_done('drop', ok=ok, **drop)
                 if not ok:

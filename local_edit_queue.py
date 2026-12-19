@@ -86,7 +86,7 @@ class LocalEditQueue:
                 data=raw['layers'];layers=Layers(VisualLayer(**data['visual']) if data.get('visual') else None,MusicLayer(**data['music']) if data.get('music') else None,data.get('source_gain_db',0),tuple(MusicLayer(**m) for m in data.get('audio_tracks',[])))
                 for key,item in layers.items():
                     if item and self.digest(item.path)!=row.get('layer_hashes',{}).get(key):raise ValueError('queue_layer_source_changed')
-            plan=EditPlan(tuple(EditSource(**s) for s in raw['sources']),tuple(EditClip(**c) for c in raw['clips']),EditOutput(**output),layers)
+            plan=EditPlan(tuple(EditSource(**s) for s in raw['sources']),tuple(EditClip(**{**c,'audio_settings':AudioSettings(**c['audio_settings']) if c.get('audio_settings') else None}) for c in raw['clips']),EditOutput(**output),layers)
             plan.validate(layer_duration_limit=None)
             for source in plan.sources:
                 if renderer.cancelled.is_set():raise RenderCancelled()

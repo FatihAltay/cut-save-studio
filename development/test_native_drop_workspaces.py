@@ -34,10 +34,13 @@ try:
         with patch.object(mod.studio.filedialog,'askopenfilename',return_value=str(photo)):app.donusturulecek_dosya_sec()
         pump(lambda:not getattr(app,'_conversion_probe_pending',False))
         assert Path(app.secili_donusturulecek_dosya)==photo
+        # An unusable file warns; several files or a folder go to the batch queue instead.
+        batches=[];app.open_batch_convert=lambda paths:batches.append(list(paths))
         for paths in [(bad,),(photo,music),(out,)]:drop(app.conversion_drop,*paths)
-        assert len(warnings)==3 and Path(app.secili_donusturulecek_dosya)==photo
+        assert len(warnings)==1 and len(batches)==2 and Path(app.secili_donusturulecek_dosya)==photo,(warnings,batches)
+        assert [Path(p) for p in batches[0]]==[photo,music] and Path(music) in [Path(p) for p in batches[1]]
         app.btn_donustur_baslat.configure(state='disabled');drop(app.conversion_drop,music)
-        assert len(warnings)==3;app.btn_donustur_baslat.configure(state='normal')
+        assert len(warnings)==1 and len(batches)==2;app.btn_donustur_baslat.configure(state='normal')
         app.sekme_degistir('edit');app.update()
         assert app.panel_edit is None, 'Retired editor must not be reachable'
         assert not app.f_nav_edit.winfo_manager(), 'Retired editor navigation visible'
@@ -50,7 +53,7 @@ try:
         drop(panel.file_drop,photo,photo);pump(lambda:bool(panel.records) and all(r['model'] for r in panel.records.values()))
         assert len(panel.records)==1
         drop(panel.file_drop,photo);assert len(panel.records)==1
-        panel.busy=True;drop(panel.file_drop,bad);panel.busy=False;assert len(warnings)==3
+        panel.busy=True;drop(panel.file_drop,bad);panel.busy=False;assert len(warnings)==1
         from native_layers import LayerDialog
         layers=LayerDialog(panel);layers.withdraw()
         drop(layers.file_drops[0],photo);drop(layers.file_drops[1],music)

@@ -111,7 +111,10 @@ try:
     select(silent);assert EXTRACT not in app.combo_c_kategori._source_values
     select(image);assert app.combo_c_kategori.get()==IMAGE
     previous=app.secili_donusturulecek_dosya
-    app.conversion_sources([str(mp3),str(image)]);assert len(warnings)==1 and app.secili_donusturulecek_dosya==previous
+    # Several files go to the batch queue (not a warning) and leave the single selection alone.
+    batches=[];app.open_batch_convert=lambda paths:batches.append(list(paths))
+    app.conversion_sources([str(mp3),str(image)])
+    assert batches==[[str(mp3),str(image)]] and not warnings and app.secili_donusturulecek_dosya==previous,(batches,warnings)
     warnings.clear();app.conversion_sources([str(bad)])
     await_probe()
     assert warnings and app.secili_donusturulecek_dosya==previous

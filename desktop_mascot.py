@@ -502,6 +502,8 @@ class Mascot:
                 if type(widget).__name__ in names or isinstance(widget, control_types()):
                     x, y = widget.winfo_rootx() - ax, widget.winfo_rooty() - ay
                     rects.append((x, y, x + widget.winfo_width(), y + widget.winfo_height()))
+                elif type(widget).__name__ == 'Canvas':
+                    rects.extend(self.canvas_marks(widget, ax, ay))
             except tk.TclError:
                 continue
         self.controls_cache = (now, rects)
@@ -666,6 +668,29 @@ class Mascot:
         except (tk.TclError, TypeError, ValueError):
             return []
 
+    def canvas_marks(self, canvas, ax, ay):
+        """Text and pictures drawn on a large canvas (the Supported sites tiles' names and
+        logos): the cat keeps clear of them like of controls."""
+        try:
+            cw, ch = canvas.winfo_width(), canvas.winfo_height()
+            if cw < 300 or ch < 150:
+                return []
+            cx0 = canvas.winfo_rootx() - ax - canvas.canvasx(0)
+            cy0 = canvas.winfo_rooty() - ay - canvas.canvasy(0)
+            vy0, vy1 = canvas.canvasy(0), canvas.canvasy(ch)
+            out = []
+            for item in canvas.find_all()[:1500]:
+                if canvas.type(item) not in ('text', 'image') or canvas.itemcget(item, 'state') == 'hidden':
+                    continue
+                box = canvas.bbox(item)
+                if not box or box[3] < vy0 or box[1] > vy1:
+                    continue
+                x1, y1, x2, y2 = box
+                out.append((int(cx0 + x1), int(cy0 + y1), int(cx0 + x2), int(cy0 + y2)))
+            return out
+        except (tk.TclError, TypeError, ValueError):
+            return []
+
     def is_card(self, widget):
         """A surface you can see: a button, menu or field, or a filled or outlined frame.
         Invisible layout frames (the page's own colour, no border) are not cards, nor
@@ -739,7 +764,14 @@ class Mascot:
                     # On the window floor however it got there (tab with no free card yet,
                     # a page that scrolled away): up onto a card as soon as one has room.
                     self.floor_at = now
-                    self.up_to_card(x, y, self.mode == 'watch')
+                    if not self.up_to_card(x, y, self.mode == 'watch') and self.covers(x, y, 'rest', text=True):
+                        # No card has room: at least move along the floor off the text and controls.
+                        fw = self.size[0]
+                        tx = self.free_spot(fw // 2, self.client()[2] - fw // 2, y, x)
+                        if tx is not None and abs(tx - x) > 4:
+                            run = abs(tx - x) > 120 * self.dpi()
+                            self.target = (tx, run); self.facing = 1 if tx > x else -1
+                            self.set_mode('run' if run else 'walk', [self.mode] + self.queue)
             return
         widget, dx, last_wx, dy = anchor if len(anchor) == 4 else (*anchor, 0)
         try:
@@ -1090,6 +1122,8 @@ class Mascot:
         """A new tab opened: the cat is simply there, on a card of the new page,
         near where it was, still doing what it did (owner: no detour over the rail)."""
         self.tab_pending = 0
+        # The cached control and text rectangles belong to the page that just closed.
+        self.controls_cache = (0, []); self.texts_cache = (0, [])
         x, y = self.feet
         rail_edge = 0
         try:
@@ -1245,6 +1279,7 @@ class Mascot:
             y = min(ground, y + self.fall_speed)
             self.feet = (x, y)
             if y >= ground:
+                speed = self.fall_speed
                 self.fall_speed = 0; self.attach()
                 if y >= self.client()[3] - 4 and self.up_to_card(x, y, busy):
                     return                                   # landed on the window floor: up onto a card
@@ -1258,7 +1293,7 @@ class Mascot:
                         self.set_mode('run' if run else 'walk', [] if busy else ['sit', 'laydown', 'sleep']); return
                     if tx is None and y < self.client()[3] - 4:
                         # No free spot on this card at all: keep falling to the next one.
-                        self.anchor = None; self.feet = (x, y + 3); return
+                        self.anchor = None; self.feet = (x, y + 3); self.fall_speed = speed; return
                 if self.queue:
                     self.advance()                       # carry on with what it was doing
                 else:
