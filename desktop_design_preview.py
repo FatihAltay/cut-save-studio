@@ -63,14 +63,19 @@ class Workspace:
         original_theme=app.apply_theme
         def theme(value,initial=False):
             original_theme(value,initial=initial)
+            # Once: the theme is final here. A second forced pass 350 ms later
+            # repainted the whole window (1-1.6 s) and made a scrolled page jump.
             self.colors.apply(force=True)
-            app.after(350,lambda:self.colors.apply(force=True))
         app.apply_theme=theme
         self.colors.apply()
         self.typography.apply()
         original = app.sekme_degistir
         def switch(tab):
             if tab == "edit": tab = "convert"
+            if self.tab == 'convert':
+                # Untouched until the next visit: nothing to lay out again then.
+                stray=any(w.winfo_manager() for w in self.engine_actions)
+                self._conversion_laid=None if stray else self.conversion_state()
             self.home.grid_remove()
             self.execution_footer.pack_forget()
             original(tab)
@@ -82,7 +87,8 @@ class Workspace:
                 if str(app.sag_frame) in tuple(map(str, app.paned.panes())): app.paned.forget(app.sag_frame)
                 app.library_visible = False
             if tab == 'convert':
-                self.layout_conversion()
+                # Re-packing ~60 controls on every visit cost most of the switch.
+                if self.conversion_state()!=getattr(self,'_conversion_laid',None):self.layout_conversion()
                 self.execution_footer.show()
             self.tab = tab
             app.refresh_navigation()
@@ -108,7 +114,15 @@ class Workspace:
         # Late bind: both the native drop backend and file picker retain their
         # validated source handler. The preview observes, never replaces it.
         app.after(450, self.refresh_source)
-        app.after(150, lambda: switch('indir'))
+        # The first page opens here at the latest; desktop_app opens it right
+        # after construction, so Convert is not laid out and mapped first.
+        def open_first_page():
+            if not self.first_page_open:
+                self.first_page_open = True
+                switch('indir')
+        self.first_page_open = False
+        self.open_first_page = open_first_page
+        app.after(150, open_first_page)
 
     def localize(self):
         import localization as loc
@@ -124,8 +138,9 @@ class Workspace:
         align(self.home)
         for widget in (self.heading,self.subheading,self.basic):align(widget)
         self.resize(type('Size',(),{'width':max(1,self.columns.winfo_width())})())
-        if hasattr(self,'typography'):self.typography.apply()
+        if hasattr(self,'typography'):self.typography.passes.clear();self.typography.apply()
         if hasattr(self,'colors'):
+            self.colors.passes.clear()
             from desktop_download_copy import fit_controls
             fit_controls(self)
 
@@ -292,6 +307,14 @@ class Workspace:
         self.columns.bind('<Configure>',self.resize,add='+')
         self.layout_conversion()
 
+    def conversion_state(self):
+        """What layout_conversion() depends on and what it left packed."""
+        app=self.app
+        packed=tuple(str(self.app.tk.call('pack','slaves',host._w)) for host in
+            (app.panel_convert,self.basic,self.source,self.actions,self.advanced,self.essentials,self.decisions,
+             app.conversion_resize,app.image_options_frame))
+        return (app.combo_c_kategori.get(),self.expanded,bool(str(app.convert_help.cget('text')).strip()),brand.SURFACE,packed)
+
     def layout_conversion(self):
         app=self.app
         # Unlabelled legacy title/slogan are replaced by the workspace heading.
@@ -339,10 +362,7 @@ class Workspace:
         self.advanced.pack(fill='x',pady=(0,16)) if self.expanded else self.advanced.pack_forget()
         # Keep common output decisions visible; the same original widgets reveal
         # their detailed controls without moving descendants outside their parent.
-        resize=app.conversion_resize
-        compact_resize={resize.preset,resize.info}
-        compact_image={app.image_quality,app.image_lossless}
-        for widgets,compact in ((self.resize_packs,compact_resize),(self.image_packs,compact_image)):
+        for widgets,compact in self.compact_groups():
             first=True
             for child,options in widgets.items():
                 child.pack_forget()
@@ -353,9 +373,28 @@ class Workspace:
         for button in (app.btn_donustur_baslat,app.btn_donustur_iptal):accessible(button)
 
     def toggle_advanced(self):
+        # Only what the section adds or removes: repacking the whole column
+        # unmapped and repainted ~100 controls that did not change.
         self.expanded=not self.expanded
+        if self.expanded:self.advanced.pack(fill='x',pady=(0,16))
+        else:self.advanced.pack_forget()
+        for widgets,compact in self.compact_groups():
+            previous=None
+            for index,(child,options) in enumerate(widgets.items()):
+                shown=self.expanded or child in compact or index==0
+                managed=child.winfo_manager()=='pack'
+                if shown and not managed:
+                    place=dict(options)
+                    if previous is not None:place['after']=previous
+                    child.pack(**place)
+                    if previous is not None:child._last_geometry_manager_call['kwargs'].pop('after',None)
+                elif managed and not shown:child.pack_forget()
+                if shown:previous=child
         self.advanced_button.configure(text='Gelişmiş ayarlar  −' if self.expanded else 'Gelişmiş ayarlar  +')
-        self.layout_conversion()
+
+    def compact_groups(self):
+        app=self.app;resize=app.conversion_resize
+        return ((self.resize_packs,{resize.preset,resize.info}),(self.image_packs,{app.image_quality,app.image_lossless}))
 
     def resize(self,event):
         import localization as loc
@@ -373,6 +412,10 @@ class Workspace:
         for w in (self.app.lbl_secilen_dosya_adi,self.app.native_size_summary,self.app.conversion_source_settings.note):w.configure(wraplength=width)
 
     def refresh_source(self):
+        self.refresh_once()
+        self.app.after(450,self.refresh_source)
+
+    def refresh_once(self):
         self.execution_footer.sync()
         self.colors.apply()
         self.typography.apply()
@@ -393,11 +436,13 @@ class Workspace:
                     self.photo=ctk.CTkImage(light_image=im,dark_image=im,size=im.size)
                     self.preview.configure(image=self.photo,text='')
                 except (OSError,ValueError):pass
+            if getattr(self,'photo',None) is previous_photo and previous_photo is not None:
+                # No picture of the new file: CTkLabel keeps showing the old one.
+                self.photo=None;self.preview._label.configure(image='')
         if path:
             widget=self.app.lbl_secilen_dosya_adi
             name=self.typography.ellipsis(Path(path).name,max(80,widget.winfo_width()-16),widget.cget('font'))
             if widget.cget('text')!=name:widget.configure(text=RawText(name))
-        self.app.after(450,self.refresh_source)
 
 
 def install(app):

@@ -2,7 +2,7 @@
 import hashlib, shutil, tempfile, threading, uuid, re,time
 from pathlib import Path
 from desktop_url_download import DesktopRenderer, public_url, DesktopJob, desktop_premium
-from web.download_api import action, selection
+from web.download_lazy import action, selection
 from web.download_finish import finish
 
 # Cut preview proxy: the smallest watchable stream, independent of the export

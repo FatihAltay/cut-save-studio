@@ -305,9 +305,11 @@ class URLPanel(PreviewNavigation,ctk.CTkFrame):
         return dict(resolution=r['value'],fps=None if self.vars['fps'].get()==auto else getattr(self,'fps_map',{}).get(self.vars['fps'].get()) or float(self.vars['fps'].get()),container='Auto' if self.vars['container'].get()==auto else self.vars['container'].get(),video_codec='Auto' if self.vars['video'].get()==auto else self.vars['video'].get(),audio_codec='Auto' if self.vars['audio'].get()==auto else self.vars['audio'].get())
     def size_tick(self):
         if self.closed:return
+        self.size_refresh();self.after(600,self.size_tick)
+    def size_refresh(self):
         outputs=self.outputs_ui.snapshot()
         if len(outputs)!=1 or outputs[0]['format'] in ('MP3','WAV','FLAC','AAC','PNG'):
-            self.size_info.configure(text='');self.after(600,self.size_tick);return
+            self.size_info.configure(text='');return
         try:
             if self.metadata:
                 from size_estimate import estimate,describe
@@ -329,7 +331,6 @@ class URLPanel(PreviewNavigation,ctk.CTkFrame):
                 self.size_info.configure(text=RawText(describe(value)))
             else:self.size_info.configure(text='')
         except (ValueError,KeyError,StopIteration,TypeError):self.size_info.configure(text=RawText('Boyut belirsiz / Size unknown'))
-        self.after(600,self.size_tick)
     def range_changed(self,a,b):
         if not self.exact:return
         a=max(0,min(int(a),len(self.exact.pts)-1));b=max(a+1,min(int(b),len(self.exact.pts)))

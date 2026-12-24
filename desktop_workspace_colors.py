@@ -4,6 +4,7 @@ import ui_theme as brand
 import tkinter as tk
 from weakref import WeakKeyDictionary,WeakSet
 from timeline import CinematicSaberTimeline
+from widget_tree import children
 
 PALETTES = {
     'dark': dict(canvas='#161616',panel='#202020',neutralhover='#292929',divider='#3D3D3D',controlborder='#858585',media='#181818',
@@ -23,6 +24,7 @@ class WorkspaceColors:
         self.bound=WeakSet()
         self.original_text=WeakKeyDictionary()
         self.surface_roles=WeakKeyDictionary()
+        self.passes=WeakKeyDictionary()
         for drop in (workspace.preview_drop,self.app.conversion_drop):
             if drop is None:continue
             original=drop.highlight
@@ -43,8 +45,7 @@ class WorkspaceColors:
     def apply(self,force=False):
         p=self.palette()
         for marker in getattr(self.workspace,'nav_markers',{}).values():
-            marker.configure(background=p['text'])
-            marker._theme_fixed_colors={'background':p['text']}
+            self.fix(marker,background=p['text'])
         primary=(self.workspace.primary_action,self.app.btn_donustur_baslat,self.workspace.execution_footer.start,self.app.public_url_panel.start_button,self.app.btn_tumunu_baslat)
         blues={str(palette[key]).lower() for palette in (brand.DARK,brand.LIGHT)
                for key in ('BRAND_BLUE','PRIMARY_ACTION','FOCUS','NAV_ACTIVE')}
@@ -57,7 +58,7 @@ class WorkspaceColors:
             if host is self.app.panel_convert:return p['canvas']
             if host is self.workspace.home:return p['canvas']
             return getattr(host,'_workspace_background',p['panel'])
-        def visit(widget):
+        def walk(widget):
             bg=host_color(widget)
             widget._workspace_background=bg
             if isinstance(widget,tk.PanedWindow) and getattr(widget,'_workspace_seam',False):
@@ -81,7 +82,13 @@ class WorkspaceColors:
                 fg='transparent' if role=='transparent' else p[role]
                 self.fix(widget,fg_color=fg,bg_color=bg)
                 widget._workspace_background=bg if fg=='transparent' else fg
-            if isinstance(widget,ctk.CTkLabel):
+            if isinstance(widget,ctk.CTkLabel) and getattr(widget,'_workspace_surface',None)=='media':
+                # One decision per pass: a body colour first and the media colour
+                # after it repainted the drop zone twice on every tick.
+                colors=getattr(widget,'_workspace_media_colors',None) or (lambda:(p['media'],PALETTES['dark']['muted']))
+                fg,text=colors()
+                self.fix(widget,fg_color=fg,text_color=text,bg_color=bg)
+            elif isinstance(widget,ctk.CTkLabel):
                 if widget not in self.original_text:self.original_text[widget]=widget.cget('text_color')
                 current=str(widget.cget('text_color')).lower()
                 semantic={str(palette[key]).lower() for palette in (brand.DARK,brand.LIGHT) for key in ('DANGER_RED','WARNING','REORDER_GREEN')}
@@ -91,7 +98,6 @@ class WorkspaceColors:
                     role=next(key for palette in (brand.DARK,brand.LIGHT) for key in ('DANGER_RED','WARNING','REORDER_GREEN') if str(palette[key]).lower()==current)
                     self.fix(widget,text_color=getattr(brand,role))
                 self.fix(widget,bg_color=bg)
-                if getattr(widget,'_workspace_surface',None)=='media':self.fix(widget,fg_color=p['media'],text_color=PALETTES['dark']['muted'])
             elif isinstance(widget,ctk.CTkButton):
                 # Legacy adapter's Enter/Leave handlers dispatch this method.
                 # Scope the override to restyled widgets, preserving callbacks
@@ -108,7 +114,9 @@ class WorkspaceColors:
                 else:
                     fg=p['selection'] if getattr(widget,'_workspace_selected',False) else 'transparent' if widget.cget('fg_color')=='transparent' else p['neutralhover']
                     self.fix(widget,fg_color=fg,hover_color=p['selection'],text_color=p['text'],text_color_disabled=p['muted'],border_color=p['controlborder'] if getattr(widget,'_workspace_selected',False) else bg,bg_color=bg)
-                widget._canvas.configure(highlightbackground=bg,highlightcolor=p['focus'])
+                if force or getattr(widget,'_workspace_highlight',None)!=(bg,p['focus']):
+                    widget._workspace_highlight=(bg,p['focus'])
+                    widget._canvas.configure(highlightbackground=bg,highlightcolor=p['focus'])
                 if widget not in self.bound:
                     self.bound.add(widget)
                     if widget in primary or getattr(widget,'_workspace_primary',False):
@@ -136,9 +144,16 @@ class WorkspaceColors:
                     try:widget.ciz()
                     except tk.TclError:pass
             if force and hasattr(widget,'_draw'):widget._draw()
-            for child in widget.winfo_children():visit(child)
+            for child in children(widget):walk(child)
         # Tk ownership differs from visual in_= ownership; these roots include
         # all conversion controls without touching nav_frame or other workflows.
+        # The periodic pass walks only what is on screen: hidden pages were
+        # restyled when they were built and are again when they open.
+        def visit(root):
+            if force:self.passes.pop(root,None)
+            elif self.passes.get(root,0)>=3 and not root.winfo_ismapped():return
+            else:self.passes[root]=self.passes.get(root,0)+1
+            walk(root)
         visit(self.workspace.home)
         self.fix(self.app.orta_kapsayici,fg_color=p['canvas'])
         self.fix(self.app.panel_convert,fg_color=p['canvas'])
@@ -147,7 +162,8 @@ class WorkspaceColors:
         # Convert's left column lives beside the scrolled page, not inside it.
         if getattr(self.app,'convert_left',None) is not None:visit(self.app.convert_left)
         visit(self.app.public_url_panel)
-        self.app.public_url_panel.surface.configure(background=p['media'])
+        surface=self.app.public_url_panel.surface
+        if str(surface.cget('background'))!=p['media']:surface.configure(background=p['media'])
         for marker in self.workspace.download_markers:
             marker.configure(background=p['text'])
             marker._theme_fixed_colors={'background':p['text']}
@@ -162,7 +178,7 @@ class WorkspaceColors:
         # The original navigation rail and its semantic selection stay untouched.
         known={self.workspace.home,self.app.nav_frame,self.app.paned,self.app.orta_kapsayici,self.app.sag_frame}
         for root in self.app.winfo_children():
-            if root not in known and isinstance(root,ctk.CTkFrame):visit(root)
+            if root not in known and isinstance(root,ctk.CTkFrame) and not getattr(root,'_scs_stale',False):visit(root)
         for record in getattr(self.app,'library_records',[]):
             available=max(120,record.winfo_width()-64)
             widths=[b.cget('font').measure(str(b.cget('text')))+24 for b in record.action_buttons]
@@ -198,8 +214,8 @@ class WorkspaceColors:
 
     def press(self,widget):
         if widget.cget('state')!='disabled':
-            self.pressed.add(widget);self.apply()
+            self.pressed.add(widget);self.passes.clear();self.apply()
             self.app.after(140,lambda:self.release(widget))
 
     def release(self,widget):
-        self.pressed.discard(widget);self.apply()
+        self.pressed.discard(widget);self.passes.clear();self.apply()

@@ -31,12 +31,18 @@ class ThemeTransition:
  def start(self,value,reduced=False):
   requested=time.perf_counter()
   if self.timer:self.root.after_cancel(self.timer);self.timer=None
+  import startup_batch
+  # The startup call sees widgets whose native parts were never painted yet:
+  # what it found out about their colours must not be reused.
+  if getattr(self,'unpainted',False):self.widget_cache.clear();self.item_cache.clear()
+  self.unpainted=startup_batch.building()
+  if not self.unpainted:startup_batch.paint_all()
   self.start_palette={k:getattr(brand,k) for k in DARK};self.target=LIGHT if value=='light' else DARK
   self.value=value;self.updates=[];self.items=[];self.native=[];self.last_colors={};self.mapped={};self.geometry={};self.painters=[]
   roles={v.lower():k for k,v in self.start_palette.items()}
   # Capture first; parent propagation must not change child classification.
   def visit(w,clip=None):
-   if w in self.mapped:return
+   if w in self.mapped or getattr(w,'_scs_stale',False):return
    roles.update({getattr(brand,key).lower():key for key in DARK})
    mapped=bool(w.winfo_ismapped())
    # Tk reports off-viewport scroll children as mapped. Painting hundreds of
@@ -195,6 +201,12 @@ class ThemeTransition:
    self.final_paint_ms=self.samples[-1]['paint_ms']
    import live_theme
    live_theme.mode=self.value;self.running=False;self.restore_scroll()
+   # Native parts were painted past the widgets: their next configure() must
+   # repaint also when the value itself did not change (localized_widgets).
+   for w,options in self.native:w._scs_repaint=True
+   for w,options in self.updates:w._scs_repaint=True
+   for w,*rest in self.items:
+    if getattr(w,'master',None) is not None:w.master._scs_repaint=True
    if hasattr(self.root,'refresh_navigation'):self.root.refresh_navigation()
    import os,json
    if os.environ.get('SCS_GUI_AUDIT'):print(json.dumps({'event':'theme','target':self.value,'preparation_ms':self.preparation_ms,'total_ms':(time.perf_counter()-self.started)*1000,'frames':self.samples}),flush=True)

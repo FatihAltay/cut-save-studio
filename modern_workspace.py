@@ -209,6 +209,8 @@ def install(app):
         if restored or app.paned.winfo_width()<100:return
         restored=True
         if not app.winfo_exists():return
+        # The first page already closed the archive pane: no sash to place.
+        if str(app.sag_frame) not in map(str,app.paned.panes()):return
         ratio=prefs.get('modern_workspace_ratio',.7)
         try:ratio=max(.50,min(.8,float(ratio)))
         except (TypeError,ValueError):ratio=.7

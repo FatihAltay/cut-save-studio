@@ -18,7 +18,16 @@ def install(app):
                 with Image.open(path) as im:cache[key].update(raw_width=im.width,raw_height=im.height)
         except Exception:cache[key]={}
         finally:pending.discard(key)
-    def tick():
+    def inspect_now(path):
+        """Worker thread: the file's details are known before the page shows it."""
+        stat=Path(path).stat();key=(str(Path(path)),stat.st_size,stat.st_mtime_ns)
+        if key not in cache and key not in pending:pending.add(key);inspect(Path(path),key)
+    app.inspect_size_source=inspect_now
+    shown=[None]
+    def show(text):
+        # Every 600 ms: only a new text is drawn.
+        if shown[0]!=text or str(label.cget('text'))!=str(text):shown[0]=text;label.configure(text=text)
+    def refresh():
         if not app.winfo_exists():return
         try:
             path=Path(getattr(app,'secili_donusturulecek_dosya','') or '')
@@ -52,10 +61,14 @@ def install(app):
                 value=estimate(float(meta.get('duration') or 0),rate,audio,container=selection.get('container',fmt),video_codec=selection.get('video','H.264' if compressed else 'Kalite profili / quality profile'),audio_codec=ac,width=meta.get('width'),height=meta.get('height'),fps=meta.get('fps'))
                 if meta.get('has_audio') and not audio:
                     value.update(low=None,high=None,audio_kbps='otomatik / automatic')
-                label.configure(text=RawText(describe(value)))
+                line=describe(value)
                 if meta.get('kind')=='photo':
-                    label.configure(text=RawText(f"{fmt} · {meta.get('width')} × {meta.get('height')} · kalite {app.image_quality.get()}\nDosya boyutu içerik ve formata bağlıdır; önceden kesin sayı verilemez."))
-            else:label.configure(text='')
-        except (ValueError,OSError):label.configure(text=RawText('Boyut belirsiz: geçerli kaynak ve bitrate gerekli.'))
-        app.after(600,tick)
+                    line=f"{fmt} · {meta.get('width')} × {meta.get('height')} · kalite {app.image_quality.get()}\nDosya boyutu içerik ve formata bağlıdır; önceden kesin sayı verilemez."
+                show(RawText(line))
+            else:show('')
+        except (ValueError,OSError):show(RawText('Boyut belirsiz: geçerli kaynak ve bitrate gerekli.'))
+    app.refresh_size_estimate=refresh
+    def tick():
+        if not app.winfo_exists():return
+        refresh();app.after(600,tick)
     app.after(600,tick)

@@ -90,12 +90,22 @@ def main():
     if any(a.startswith('--scs-') or a in ('-I','-m','-c') for a in sys.argv[1:]):raise SystemExit(2)
     # --design-preview remains a compatibility alias, never a different UI.
     try:
+        # Before every heavy import: the user sees the logo while the window is built.
+        import startup_splash
+        startup_splash.show()
+    except Exception:
+        startup_splash=None
+    try:
         import crash_log
         crash_log.install('modern')
     except Exception:
         crash_log=None  # Crash records are optional; never block startup.
-    from desktop_app import create_app
-    app=create_app()
+    try:
+        from desktop_app import create_app
+        app=create_app()
+    except BaseException:
+        if startup_splash:startup_splash.close()  # not over the error dialog
+        raise
     if crash_log:crash_log.attach_tk(app)
     app.mainloop()
 

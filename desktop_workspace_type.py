@@ -6,6 +6,7 @@ import unicodedata
 import tkinter.font as tkfont
 import customtkinter as native
 import localized_widgets as ctk
+from widget_tree import children
 
 FONT_ROOT=Path(__file__).parent/'assets/preview-fonts'
 
@@ -38,7 +39,7 @@ def coverage(path):
 class WorkspaceType:
     def __init__(self,workspace):
         from weakref import WeakKeyDictionary
-        self.workspace=workspace;self.app=workspace.app;self.cache={};self.roles=WeakKeyDictionary();self.diagnostics=[]
+        self.workspace=workspace;self.app=workspace.app;self.cache={};self.roles=WeakKeyDictionary();self.passes=WeakKeyDictionary();self.diagnostics=[]
         gdi=ctypes.WinDLL('gdi32');add=gdi.AddFontResourceExW
         add.argtypes=[ctypes.c_wchar_p,ctypes.c_uint,ctypes.c_void_p];add.restype=ctypes.c_int
         for name in ('SourceSans3-Regular.ttf','SourceSans3-Bold.ttf','SourceCodePro-Regular.ttf'):
@@ -83,9 +84,13 @@ class WorkspaceType:
                 family='Source Code Pro' if widget in mono else self.family(text)
                 font=self.font(family,13 if widget in mono else size,weight)
                 if widget.cget('font') is not font:widget.configure(font=font)
-            for child in widget.winfo_children():visit(child)
+            for child in children(widget):visit(child)
         for root in (self.workspace.home,self.app.panel_convert,getattr(self.app,'convert_left',None),panel,self.app.panel_indir,self.workspace.execution_footer,self.app.sag_frame,*getattr(self.app,'workspace_extra_roots',())):
-            if root is not None:visit(root)
+            if root is None:continue
+            # Hidden pages: styled when built, and again when they open.
+            if self.passes.get(root,0)>=3 and not root.winfo_ismapped():continue
+            self.passes[root]=self.passes.get(root,0)+1
+            visit(root)
 
     def ellipsis(self,text,width,font):
         if font.measure(text)<=width:return text

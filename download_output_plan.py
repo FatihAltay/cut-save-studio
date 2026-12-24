@@ -1,5 +1,5 @@
 """Validate a multi-format export plan against one inspected source."""
-from web.download_api import selection
+from web.download_lazy import selection
 from desktop_media_download import AUDIO
 
 AUDIO_CODECS={'MP3':('libmp3lame',),'WAV':('pcm_s16le','pcm_s24le','pcm_f32le'),'FLAC':('flac',),'AAC':('aac',)}

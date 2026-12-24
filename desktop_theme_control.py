@@ -91,10 +91,17 @@ def install_theme_button(app):
     # rescales it on DPI changes); widen only up to the rail column so the
     # adjacent rail controls do not move but longer captions get room.
     area = app.theme_area
-    area.update_idletasks()
+    # No update_idletasks() here: it laid out the whole half-built window
+    # (~1.5 s). Beta.14 rested at the caption's and old switch's own size when
+    # the window was laid out already or started light, else at the minimum.
     scale = _scaling(area)
-    width = max(round(area.winfo_reqwidth() / scale), AREA_MIN_WIDTH)
-    height = max(round(area.winfo_reqheight() / scale), BUTTON_Y + BUTTON_HEIGHT + 2)
+    natural = [area.winfo_reqwidth(), area.winfo_reqheight()]
+    caption = getattr(getattr(app, 'theme_caption', None), '_label', None)
+    if value and caption is not None:
+        natural = [max(natural[0], caption.winfo_reqwidth(), old.winfo_reqwidth()),
+                   max(natural[1], caption.winfo_reqheight() + old.winfo_reqheight())]
+    width = max(round(natural[0] / scale), AREA_MIN_WIDTH)
+    height = max(round(natural[1] / scale), BUTTON_Y + BUTTON_HEIGHT + 2)
     old.pack_forget()
     area.configure(width=width, height=height)
     area.pack_propagate(False)

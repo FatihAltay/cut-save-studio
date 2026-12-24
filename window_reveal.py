@@ -5,15 +5,11 @@ the window visible this showed blank blocks and overlapping tabs/menus. The
 window is not withdrawn (native title-bar callbacks can restore a withdrawn
 state); it stays mapped at alpha 0 and is shown once its layout stops changing.
 """
-import time
 import tkinter as tk
 
-POLL_MS = 50
-STABLE_POLLS = 2
-# desktop_design_preview schedules startup passes at 150/350/450 ms
-# (tab switch, colors, fit_controls); never judge stability before them.
-MIN_WAIT_S = 0.55
-MAX_WAIT_S = 1.5
+import startup_batch
+
+MAX_PASSES = 6
 
 
 def hide(window):
@@ -41,47 +37,74 @@ def _layout(window):
     return tuple(shape)
 
 
-def show(window):
+def hide_for_close(window):
+    """Everything of the app leaves the screen at once, then it is torn down.
+
+    Destroying the widgets takes seconds; the cat (a window of its own) stayed
+    on the bare desktop and the taskbar button stayed until the end.
+    """
+    hide(window)
     try:
+        for child in window.winfo_children():
+            if isinstance(child, tk.Toplevel):
+                tk.Wm.withdraw(child)
+        tk.Wm.withdraw(window)
         window.update_idletasks()
-        window.attributes('-alpha', 1.0)
     except tk.TclError:
         pass
 
 
+def show(window):
+    try:
+        startup_batch.paint_visible(window)
+        from window_transition import install, reveal
+        install(window, hooks=getattr(window, '_reveal_hooks', ()))
+        reveal(window)
+    except tk.TclError:
+        pass
+    import startup_splash
+    startup_splash.close()
+
+
 def reveal_when_settled(window, before_show=()):
-    """Show the window once startup passes ran and geometry is stable (max 1.5 s).
+    """Lay out, run the startup passes, and show the window once nothing moves.
 
-    before_show: callables run once on the settled geometry (e.g. the periodic
-    button fitter) so their next tick cannot resize anything after reveal.
+    before_show: callables run once on the laid-out page (the first pass of the
+    periodic layers), so their next tick cannot resize anything after reveal.
+    Everything happens in one go, without returning to the event loop: there the
+    half-styled widgets were painted, only to be painted again before the reveal.
     """
-    state = {'last': None, 'stable': 0, 'start': None, 'hooks_ran': not before_show}
+    window._reveal_hooks = tuple(before_show)  # window_transition runs them for a new size too
 
-    def check():
-        now = time.monotonic()
-        state['start'] = state['start'] or now
+    def run_hooks():
+        for hook in before_show:
+            try:
+                hook()
+            except Exception:
+                pass  # cosmetic pass only; never keep the window hidden
+
+    def settle():
         try:
+            # Once before the first layout, so that is already (nearly) the final
+            # one, and once on it for everything that depends on real widths.
+            run_hooks()
+            startup_batch.open_visible_pages()
             window.update_idletasks()
-            current = _layout(window)
-        except tk.TclError:
-            return
-        state['stable'] = state['stable'] + 1 if current == state['last'] else 0
-        state['last'] = current
-        waited = now - state['start']
-        settled = state['stable'] >= STABLE_POLLS and waited >= MIN_WAIT_S
-        if settled and not state['hooks_ran']:
-            state['hooks_ran'] = True
-            for hook in before_show:
-                try:
-                    hook()
-                except Exception:
-                    pass  # cosmetic pass only; never keep the window hidden
-            state['stable'] = 0  # re-confirm geometry after the hooks
-            window.after(POLL_MS, check)
-        elif settled or waited >= MAX_WAIT_S:
-            show(window)
-        else:
-            window.after(POLL_MS, check)
+            run_hooks()
+            startup_batch.prepare_drawings()
+            last = None
+            for _ in range(MAX_PASSES):
+                window.update_idletasks()
+                current = _layout(window)
+                if current == last:
+                    break
+                last = current
+        except Exception:
+            # Never leave a running app invisible; closing it meanwhile is fine.
+            import logging
+            logging.getLogger(__name__).exception('startup layout pass failed')
+        show(window)
+        startup_batch.finish_idle(window)
 
-    # Timing starts when the event loop runs, like the startup passes themselves.
-    window.after_idle(check)
+    # Short timers that are already due (page layout, first ticks) run first.
+    window.after_idle(settle)

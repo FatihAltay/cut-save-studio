@@ -23,7 +23,8 @@ try:
     StudioPro.SETTINGS_FILE = os.path.join(OUT, 'settings.json')
     StudioPro.HISTORY_FILE = os.path.join(OUT, 'history.json')
     from desktop_app import create_app
-    app = create_app(); app.geometry('1302x912+40+40'); pump(app, 5)
+    app = create_app(); app.ui_polish.WARM_DRAWER_IDLE_S = float('inf'); app.geometry('1302x912+40+40'); pump(app, 5)
+    # (WARM_DRAWER_IDLE_S: the app prepares the drawer while idle; here the first build is measured.)
     panel = app.public_url_panel
     label = panel.folder_label
     tips = [t for t in (app.ui_polish.tooltips or {}).values() if getattr(t, 'widget', None) is label] \

@@ -76,8 +76,9 @@ class BatchWindow(ctk.CTkToplevel):
             if not self.winfo_ismapped() and tries < 40:
                 self.after(25, lambda: self._reveal(tries + 1))
                 return
-            self.update_idletasks()
-            self.update()
+            # Not update(): it does not return while timers are due again and again.
+            import startup_batch
+            startup_batch.drain_paint(self)
             # Below 1.0: Tk would drop the layered style and throw the painted
             # window away for one (black) frame.
             self.attributes('-alpha', REVEALED_ALPHA)

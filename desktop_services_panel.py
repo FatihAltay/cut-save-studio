@@ -15,7 +15,9 @@ def install(app):
     def refresh_navigation():
         indicators = {'indir': app.ind_indicator, 'convert': app.conv_indicator, 'edit': app.edit_indicator}
         for key, indicator in indicators.items():
-            indicator.configure(fg_color=brand.NAV_ACTIVE if key == app.service_selected else 'transparent')
+            wanted = brand.NAV_ACTIVE if key == app.service_selected else 'transparent'
+            if indicator.cget('fg_color') != wanted:
+                indicator.configure(fg_color=wanted)
     app.refresh_navigation = refresh_navigation
     original = app.sekme_degistir
 

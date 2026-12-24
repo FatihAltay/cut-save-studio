@@ -28,14 +28,26 @@ class ExecutionFooter(ctk.CTkFrame):
         self.workspace.colors.apply()
 
     def sync(self):
+        # Runs every 450 ms: touch a control only when its source changed.
+        # (The colour pass repaints the status label, so compare the sources.)
         for view,original in ((self.start,self.app.btn_donustur_baslat),(self.cancel,self.app.btn_donustur_iptal)):
-            view.configure(text=RawText(original.cget('text')),state=original.cget('state'))
-        self.status.configure(text=RawText(self.app.lbl_c_durum.cget('text')),text_color=self.app.lbl_c_durum.cget('text_color'))
-        self.metric.configure(text=RawText(self.app.lbl_c_metrik.cget('text')))
-        self.progress.set(self.app.c_prog_bar.get())
+            self.copy(view,text=str(original.cget('text')),state=original.cget('state'))
+        self.copy(self.status,text=str(self.app.lbl_c_durum.cget('text')),text_color=self.app.lbl_c_durum.cget('text_color'))
+        self.copy(self.metric,text=str(self.app.lbl_c_metrik.cget('text')))
+        value=self.app.c_prog_bar.get()
+        if value!=self.progress.get():self.progress.set(value)
+
+    def copy(self,view,text,**options):
+        key=(text,options)
+        if getattr(view,'_copied',None)==key and str(view.cget('text'))==text:return
+        view._copied=key
+        view.configure(text=RawText(text),**options)
 
     def show(self):
         # Pack the fixed footer first; the existing scroll viewport uses the rest.
         self.app.panel_convert._parent_frame.pack_forget()
         self.pack(side='bottom',fill='x')
         self.app.panel_convert.pack(side='top',fill='both',expand=True)
+        # Centred now: a later <Map> pass laid the whole page out twice.
+        area=getattr(self.app,'modern_working_area',None)
+        if area is not None:area.limit_form_width(None)

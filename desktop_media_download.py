@@ -2,7 +2,7 @@
 import json, tempfile, threading
 from pathlib import Path
 from desktop_url_download import DesktopRenderer, public_url
-from web.download_api import action
+from web.download_lazy import action
 from edit_engine import capture
 from runtime_paths import media_engine
 

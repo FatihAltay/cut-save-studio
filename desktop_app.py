@@ -6,10 +6,20 @@ def create_app(studio=None):
     ensure_ascii_ca()
     if studio is None:
         import StudioPro as studio
+    from tk_palette_calls import install as skip_palette_calls
+    skip_palette_calls()
     from desktop_design_preview import install
     # Do not monkey-patch CTk/Tk constructors or withdraw during construction:
     # native title-bar callbacks can restore a cached withdrawn window state.
-    app = studio.ModernDownloaderStudio()
+    # While the window is built (transparent) repaints are only collected; the
+    # reveal paints each visible widget once with its final values.
+    import startup_batch
+    startup_batch.begin()
+    try:
+        app = studio.ModernDownloaderStudio()
+    except Exception:
+        startup_batch.cancel()
+        raise
     try:
         install(app)
         from modern_brand_header import WorkspaceBrand
@@ -25,14 +35,17 @@ def create_app(studio=None):
         from modern_smooth_scroll import install as install_smooth_scroll
         install_smooth_scroll(app)
     except Exception:
+        startup_batch.cancel()
         app.destroy()
         raise
-    from window_reveal import reveal_when_settled
-    hooks = []
     workspace = getattr(app, 'design_workspace', None)
     if workspace is not None:
-        from desktop_download_copy import fit_controls
-        hooks.append(lambda: fit_controls(workspace))
+        workspace.open_first_page()
+    from window_reveal import reveal_when_settled
+    hooks = []
+    if workspace is not None:
+        # Colours, fonts and button widths of the first periodic pass.
+        hooks.append(workspace.refresh_once)
     polish = getattr(app, 'ui_polish', None)
     if polish is not None:
         # Run the polish layer's periodic pass once on the settled page, so its
@@ -60,6 +73,8 @@ def create_app(studio=None):
         except Exception:
             import logging
             logging.getLogger(__name__).exception('mascot not started')
+        from web.download_lazy import preload
+        app.after(1500, preload)
     app.after(100, start_cat)
     # CTk's first mainloop() withdraws a window it has not seen through its own update(),
     # recolours the title bar, runs a nested update() until the event queue is idle and only

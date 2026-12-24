@@ -19,6 +19,7 @@ import time
 user32 = ctypes.WinDLL('user32', use_last_error=True)
 gdi32 = ctypes.WinDLL('gdi32')
 kernel32 = ctypes.WinDLL('kernel32')
+dwmapi = ctypes.WinDLL('dwmapi')
 user32.GetDC.argtypes = [w.HWND]
 user32.GetDC.restype = w.HDC
 user32.ReleaseDC.argtypes = [w.HWND, w.HDC]
@@ -85,9 +86,9 @@ def colour_keyed(hwnd):
     return bool(flags.value & LWA_COLORKEY)
 
 
-def copy_client(hwnd, printwindow=False):
-    """(left, top, width, height, BGRX bytes) of the window's client area."""
-    left, top, width, height = client_box(hwnd)
+def copy_client(hwnd, printwindow=False, box=None):
+    """(left, top, width, height, BGRX bytes) of the window's client area (box: of the screen)."""
+    left, top, width, height = box or client_box(hwnd)
     if width <= 0 or height <= 0:
         return None
     dc = user32.GetDC(hwnd)
@@ -98,7 +99,7 @@ def copy_client(hwnd, printwindow=False):
         # PW_CLIENTONLY | PW_RENDERFULLCONTENT; waits until the Tk thread pumps.
         user32.PrintWindow(hwnd, memory, 1 | 2)
     else:
-        gdi32.BitBlt(memory, 0, 0, width, height, dc, 0, 0, SRCCOPY)
+        gdi32.BitBlt(memory, 0, 0, width, height, dc, *((left, top) if box else (0, 0)), SRCCOPY)
     header = BITMAPINFOHEADER(); header.biSize = ctypes.sizeof(header)
     header.biWidth, header.biHeight, header.biPlanes, header.biBitCount = width, -height, 1, 32
     buffer = ctypes.create_string_buffer(width * height * 4)
@@ -108,9 +109,9 @@ def copy_client(hwnd, printwindow=False):
     return (left, top, width, height, buffer.raw)
 
 
-def process_windows(skip=()):
+def process_windows(skip=(), pid=None):
     """Visible top-level windows of this process, bottom of the z-order first."""
-    pid = kernel32.GetCurrentProcessId()
+    pid = pid or kernel32.GetCurrentProcessId()
     found = []
 
     def visit(hwnd, _):
@@ -135,6 +136,7 @@ class Recorder:
         # hwnd -> PIL image the app put into that (layered) window; set from
         # the Tk thread when the picture window is shown.
         self.known = {}
+        self.alphas = {}  # hwnd -> 0..255 for UpdateLayeredWindow windows
         # Per frame (time, cat box or None, cat covered by a window above it).
         # The cat's pixels are not copied: reading its colour-keyed window
         # would make this thread wait for the busy Tk thread.
@@ -178,8 +180,19 @@ class Recorder:
                     self.frames.append((now, shot))
             time.sleep(self.interval)
 
+    def cloaked(self):
+        """window_transition cloaks the window while it is laid out: its pixels change
+        but the screen keeps showing the still picture, i.e. the previous frame."""
+        value = ctypes.c_int()
+        dwmapi.DwmGetWindowAttribute(w.HWND(self.main), 14, ctypes.byref(value), 4)
+        return bool(value.value)
+
     def shoot(self):
+        if self.cloaked():
+            return None
         base = copy_client(self.main)
+        if self.cloaked():
+            return None     # cloaked during the copy
         if base is None:
             return None
         left, top, width, height, raw = base
@@ -202,6 +215,7 @@ class Recorder:
                 above_cat.append((l - left, t - top, ww, hh))
             known = self.known.get(hwnd)
             if alpha is not None and known is not None:
+                alpha = self.alphas.get(hwnd, alpha)
                 layers.append((l, t, ww, hh, known, alpha))
                 continue
             if alpha is not None and not os.environ.get('SCS_GLITCH_PRINTWINDOW'):
@@ -230,6 +244,8 @@ def to_image(shot):
     left, top, width, height, raw, layers = shot
     image = Image.frombuffer('RGB', (width, height), raw, 'raw', 'BGRX', 0, 1).copy()
     for l, t, ww, hh, data, alpha in layers:
+        if hasattr(data, 'bits'):  # page_picture.Shot
+            data = data.image()
         if isinstance(data, Image.Image):
             layer = data.convert('RGB').resize((ww, hh)) if data.size != (ww, hh) else data.convert('RGB')
         else:
@@ -240,3 +256,63 @@ def to_image(shot):
             layer = Image.blend(under, layer, alpha / 255)
         image.paste(layer, box)
     return image
+
+
+class ScreenRecorder:
+    """Film the real screen from another process (SCS_GLITCH_SCREEN=1).
+
+    What DWM shows, every window composed; needs a visible desktop and the
+    app topmost. A thread of the app's own process held the GIL for its 8 MB
+    copies and starved the Tk thread until the app stood still.
+    """
+
+    def __init__(self, main_hwnd, interval=0.012):
+        self.main, self.interval = main_hwnd, interval
+        self.known, self.alphas, self.error = {}, {}, None
+
+    def start(self):
+        import subprocess
+        import sys
+        self.child = subprocess.Popen([sys.executable, os.path.abspath(__file__), str(self.main), str(os.getpid()), str(self.interval)],
+                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        self.child.stdout.readline()
+
+    def stop(self):
+        import pickle
+        self.child.stdin.write(b'stop\n'); self.child.stdin.flush()
+        self.frames, self.cats, self.taken, self.last_time = pickle.load(self.child.stdout)
+        self.child.wait(10)
+        return self.frames
+
+
+def film_screen(hwnd, pid, interval):
+    import pickle
+    import sys
+    ctypes.windll.shcore.SetProcessDpiAwareness(2)
+    stopped = threading.Event()
+    threading.Thread(target=lambda: (sys.stdin.buffer.readline(), stopped.set()), daemon=True).start()
+    frames, cats, taken, now = [], [], 0, 0.0
+    sys.stdout.buffer.write(b'ready\n'); sys.stdout.buffer.flush()
+    while not stopped.is_set():
+        left, top, width, height = client_box(hwnd)
+        cat = None
+        for other in process_windows(pid=pid):
+            if other != hwnd and colour_keyed(other):
+                l, t, ww, hh = client_box(other)
+                cat = (l - left, t - top, ww, hh)
+        shot = copy_client(None, box=(left, top, width, height)) if width > 0 and height > 0 else None
+        now = time.perf_counter()  # the system-wide counter: comparable across processes
+        if shot is not None:
+            taken += 1
+            cats.append((now, (cat, False)))
+            shot = shot + ([],)
+            if not frames or frames[-1][1] != shot:
+                frames.append((now, shot))
+        time.sleep(interval)
+    pickle.dump((frames, cats, taken, now), sys.stdout.buffer, protocol=5)
+    sys.stdout.buffer.flush()
+
+
+if __name__ == '__main__':
+    import sys
+    film_screen(int(sys.argv[1]), int(sys.argv[2]), float(sys.argv[3]))

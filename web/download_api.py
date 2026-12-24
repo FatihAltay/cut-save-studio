@@ -1,7 +1,6 @@
 """Local URL jobs reusing installed yt-dlp and shared worker ownership/lifetime."""
 import json, subprocess, sys, time, os, signal
 from pathlib import Path
-from fastapi import HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
 from typing import Literal
 from web.download_quality import catalog,choose,candidates,request_premium,owner_premium
@@ -229,6 +228,7 @@ def action(job,owner,url,operation,format_id=None,**extra):
     job['stage']='ready' if operation in ('inspect','channel') else 'validated'
 
 def install(app,state,*,full_video_only=False,allow_cuts=False):
+    from fastapi import HTTPException, Request  # web server only; the desktop app never needs it
     from collections import deque
     attempts=deque(maxlen=60)
     def admit(token):

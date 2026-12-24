@@ -30,7 +30,6 @@ import localization
 # curl (yt-dlp's curl_cffi) cannot open a CA path with non-ASCII characters; fix it before yt-dlp loads.
 from ca_bundle import ensure_ascii_ca
 ensure_ascii_ca()
-import yt_dlp
 from PIL import Image
 from history_store import update_history
 from history_presenter import details_text
@@ -517,8 +516,8 @@ class MultiTaskCard(ctk.CTkFrame):
 class ModernDownloaderStudio(ctk.CTk):
     def destroy(self):
         # Closing is already confirmed here; hide before widgets are torn down one by one.
-        from window_reveal import hide
-        hide(self)
+        from window_reveal import hide_for_close
+        hide_for_close(self)
         if hasattr(self,'theme_transition'):self.theme_transition.close()
         if getattr(self, 'panel_edit', None) is not None:
             self.panel_edit.shutdown()
@@ -1022,6 +1021,12 @@ class ModernDownloaderStudio(ctk.CTk):
         if not hasattr(self,'theme_transition'):self.theme_transition=ThemeTransition(self)
         self.theme_transition.start(value,initial or self.ayarlari_oku().get('reduce_animations',False))
         self.theme_caption.configure(text='Açık' if value=='light' else 'Koyu')
+        # The transition remembers each icon's colour role from its first run,
+        # when another page was open.
+        selected=getattr(self,'service_selected',None)
+        if selected is not None:
+            for key,button in (('indir',self.btn_nav_indir),('convert',self.btn_nav_convert)):
+                button.configure(text_color=brand.TEXT_PRIMARY if key==selected else brand.TEXT_SECONDARY)
 
     def change_theme(self):
         value='light' if self.theme_switch.get() else 'dark'
@@ -1225,6 +1230,7 @@ class ModernDownloaderStudio(ctk.CTk):
 
     def playlist_tara_ve_goster(self, url):
         try:
+            import yt_dlp  # 0.3 s: loaded in the worker thread that needs it, not at startup
             ydl_opts = {
                 'extract_flat': 'in_playlist',
                 'skip_download': True,
@@ -1311,6 +1317,7 @@ class ModernDownloaderStudio(ctk.CTk):
 
     def video_meta_getir(self, url):
         try:
+            import yt_dlp
             ydl_opts = {
                 'skip_download': True,
                 'quiet': True,
@@ -1661,22 +1668,20 @@ class ModernDownloaderStudio(ctk.CTk):
         self.panel_indir.pack_forget()
         self.panel_convert.pack_forget()
 
-        self.ind_indicator.configure(fg_color="transparent")
-        self.conv_indicator.configure(fg_color="transparent")
-        self.edit_indicator.configure(fg_color="transparent")
-
-        self.btn_nav_indir.configure(text_color=brand.TEXT_SECONDARY)
-        self.btn_nav_convert.configure(text_color=brand.TEXT_SECONDARY)
-        self.btn_nav_edit.configure(text_color=brand.TEXT_SECONDARY)
+        for key, indicator, button in (("indir", self.ind_indicator, self.btn_nav_indir),
+                                       ("convert", self.conv_indicator, self.btn_nav_convert),
+                                       ("edit", self.edit_indicator, self.btn_nav_edit)):
+            active = key == sekme and key != "edit"
+            # Final colours only: clearing all of them first drew the rail twice.
+            for widget, option, color in ((indicator, "fg_color", NAV_ACTIVE if active else "transparent"),
+                                          (button, "text_color", brand.TEXT_PRIMARY if active else brand.TEXT_SECONDARY)):
+                if widget.cget(option) != color:
+                    widget.configure(**{option: color})
 
         if sekme == "indir":
             self.panel_indir.pack(fill="both", expand=True)
-            self.ind_indicator.configure(fg_color=NAV_ACTIVE)
-            self.btn_nav_indir.configure(text_color=brand.TEXT_PRIMARY)
         elif sekme == "convert":
             self.panel_convert.pack(fill="both", expand=True)
-            self.conv_indicator.configure(fg_color=NAV_ACTIVE)
-            self.btn_nav_convert.configure(text_color=brand.TEXT_PRIMARY)
 
     def kisalt(self, m, s=34):
         return (m[:s] + '...') if len(m) > s else m
@@ -1954,6 +1959,7 @@ class ModernDownloaderStudio(ctk.CTk):
                 successful = True
                 card.tamamlandi('İndirildi', basarili=True)
                 return
+            import yt_dlp
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                 info = ydl.extract_info(p["link"], download=True)
                 if info:
@@ -2281,10 +2287,27 @@ class ModernDownloaderStudio(ctk.CTk):
         self._conversion_probe_pending = True
         self.lbl_c_durum.configure(text='Analiz ediliyor…')
         result = queue.Queue()
+        def details():
+            # Preview shape, size line and duration: known when the page changes.
+            for look in (getattr(self, 'inspect_size_source', None), self.get_source_duration):
+                try:look and look(yol)
+                except Exception:pass
+        encoders = {}
+        def encoder_choices():
+            options = getattr(self, 'codec_options', None)
+            if options is None or options.available:return
+            try:
+                from codec_options import capabilities
+                encoders.update(capabilities())
+            except Exception:pass   # the options panel asks again and shows why
         def probe():
             try:
                 from desktop_conversion_filter import inspect_source
-                result.put((inspect_source(yol, ffprobe_yolunu_getir()), None))
+                side = threading.Thread(target=details, daemon=True);side.start()
+                source = inspect_source(yol, ffprobe_yolunu_getir())
+                if 'Video Dönüştür' in source.categories:encoder_choices()
+                side.join(3)
+                result.put((source, None))
             except Exception as exc:
                 result.put((None, str(exc)))
         threading.Thread(target=probe, daemon=True).start()
@@ -2293,15 +2316,26 @@ class ModernDownloaderStudio(ctk.CTk):
             try:source, error = result.get_nowait()
             except queue.Empty:self.after(40, ready);return
             self._conversion_probe_pending = False
-            self.lbl_c_durum.configure(text=self._conversion_probe_status)
             if error:
+                self.lbl_c_durum.configure(text=self._conversion_probe_status)
                 messagebox.showwarning('Dosya seçimi', error, parent=self);return
-            self._conversion_source = source
-            self.combo_c_kategori.configure(values=list(source.categories))
-            if self.combo_c_kategori.get() not in source.categories:
-                self.combo_c_kategori.set(source.categories[0])
-            self._accept_conversion_source(yol)
-            self.converter_kategori_degisti(self.combo_c_kategori.get())
+            def show():
+                self.lbl_c_durum.configure(text=self._conversion_probe_status)
+                if encoders and not self.codec_options.available:self.codec_options.available = encoders
+                self._conversion_source = source
+                self.combo_c_kategori.configure(values=list(source.categories))
+                if self.combo_c_kategori.get() not in source.categories:
+                    self.combo_c_kategori.set(source.categories[0])
+                self._accept_conversion_source(yol)
+                self.converter_kategori_degisti(self.combo_c_kategori.get())
+                # What the periodic checks would add later, one by one.
+                workspace = getattr(self, 'design_workspace', None)
+                if workspace is not None:workspace.refresh_once()
+                estimate = getattr(self, 'refresh_size_estimate', None)
+                if estimate is not None:estimate()
+            polish = getattr(self, 'ui_polish', None)
+            if polish is not None and polish.ws.tab == 'convert':polish.frozen(show)
+            else:show()
         self.after(40, ready)
 
     def _accept_conversion_source(self, yol):
@@ -2328,7 +2362,9 @@ class ModernDownloaderStudio(ctk.CTk):
                 except queue.Empty:self.after(40,duration_ready);return
                 self.lbl_calc_info.configure(text=Message('Süre: {0} | Hesaplamaya hazır.', saniyeyi_zamana_cevir(dur)))
                 self.on_size_entry_change()
-            self.after(40,duration_ready)
+            if yol in {key[0] for key in getattr(self,'_duration_cache',{})}:
+                result.put(self.get_source_duration(yol));duration_ready()
+            else:self.after(40,duration_ready)
 
             if self.combo_c_kategori.get() == 'Belge Dönüştür (yerel Word)':
                 self.converter_kategori_degisti(self.combo_c_kategori.get())

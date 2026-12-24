@@ -3,6 +3,7 @@
 Installed by desktop_ui_polish.Polish; presentation only (no media logic).
 """
 import tkinter as tk
+from weakref import WeakSet
 import localized_widgets as ctk
 import localization
 from localization import RawText, tr
@@ -26,12 +27,14 @@ def arrow_picture(size, color, background):
 
 class DropArrow(tk.Canvas):
     """Arrow drawn on the drop zone's own current colours; follows theme changes."""
+    shown = WeakSet()
 
     def __init__(self, preview):
         import customtkinter
         self.size = round(22 * customtkinter.ScalingTracker.get_widget_scaling(preview))
         super().__init__(preview, width=self.size, height=self.size, highlightthickness=0, bd=0)
         self.preview = preview; self.key = None; self.photo = None
+        DropArrow.shown.add(self)
         self.after(50, self.tick)
 
     def colors(self):
@@ -44,6 +47,10 @@ class DropArrow(tk.Canvas):
     def tick(self):
         if not self.winfo_exists():
             return
+        self.refresh()
+        self.after(300, self.tick)
+
+    def refresh(self):
         try:
             key = self.colors()
         except Exception:
@@ -54,7 +61,6 @@ class DropArrow(tk.Canvas):
             self.configure(background=key[1])
             self.photo = ImageTk.PhotoImage(arrow_picture(self.size, *key), master=self)
             self.delete('all'); self.create_image(0, 0, image=self.photo, anchor='nw')
-        self.after(300, self.tick)
 
 
 def L(tr_text, en_text):
@@ -195,15 +201,19 @@ class Wave2:
         preview = getattr(self.ws, 'preview', None)
         if preview is None:
             return
+        # The colour pass asks for these too, so the two never repaint in turns.
+        preview._workspace_media_colors = self.drop_zone_colors
+        colour, text = self.drop_zone_colors()
+        if preview.cget('fg_color') != colour:
+            preview.configure(fg_color=colour)
+        if preview.cget('text_color') != text:
+            preview.configure(text_color=text)
+
+    def drop_zone_colors(self):
         from desktop_ui_polish import palette
         p = palette(self.app)
         has_image = bool(getattr(self.ws, 'photo', None)) and bool(self.app.secili_donusturulecek_dosya)
-        colour = p['media'] if has_image else p['neutralhover']
-        if preview.cget('fg_color') != colour:
-            preview.configure(fg_color=colour)
-        text = p['text'] if not has_image else p['muted']
-        if preview.cget('text_color') != text:
-            preview.configure(text_color=text)
+        return (p['media'], p['muted']) if has_image else (p['neutralhover'], p['text'])
 
     def sync_subtitle_list(self):
         """Tk Listbox (download_extras_ui) in the panel's colours."""
@@ -215,7 +225,7 @@ class Wave2:
         p = palette(self.app)
         wanted = dict(bg=p['panel'], fg=p['text'], selectbackground=p['selection'],
                       selectforeground=p['text'], highlightthickness=0, borderwidth=0,
-                      font=('Segoe UI', 11))
+                      font='{Segoe UI} 11')
         try:
             current = {k: box.cget(k) for k in wanted}
             changed = {k: v for k, v in wanted.items() if str(current[k]) != str(v)}
@@ -278,6 +288,9 @@ class Wave2:
             caption = ctk.CTkLabel(extras.subs, text='', anchor='w', font=ctk.CTkFont(size=13))
             tk.Pack.pack_configure(caption, fill='x', padx=12, pady=(2, 0), before=entry)
             self.sub_filter_caption = caption
+            # The colour pass tells muted from body text by a label's first colour.
+            import ui_theme as brand
+            self.ws.colors.original_text[caption] = brand.TEXT_SECONDARY
         from download_extras_ui import t
         wanted = str(t('subs_filter'))
         if str(caption.cget('text')) != wanted:

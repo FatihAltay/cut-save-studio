@@ -78,6 +78,8 @@ class RailButton(tk.Canvas):
         self._scaling_callback = self.set_scaling
         customtkinter.ScalingTracker.add_widget(self._scaling_callback, self)
         self.after(60, self.tick)
+        import startup_batch
+        startup_batch.drawing(self.draw)    # not a white square until the first tick
 
     def set_scaling(self, widget_scaling, window_scaling=None):
         if abs(widget_scaling - self.scale) < 1e-6:
@@ -306,8 +308,7 @@ class PixelStudio:
 
         def apply_theme(value, initial=False):
             result = theme(value, initial=initial)
-            for delay in (0, 400, 900):
-                app.after(delay, self.repaint)
+            self.repaint()      # with the rest of the window, not on a later timer
             return result
         app.apply_theme = apply_theme
         language = app.change_language
@@ -518,7 +519,30 @@ class PixelStudio:
         if paths:
             self.add_paths(list(paths))
 
+    def in_one_step(self, change):
+        """The queue rows and the preview they lead to appear together."""
+        polish = getattr(self.app, 'ui_polish', None)
+        if polish is None or getattr(polish.ws, 'tab', None) != TAB or polish.switching:
+            return change()
+
+        def complete():
+            result = change()
+            if self._pending is not None:
+                self.panel.after_cancel(self._pending)
+                self.render()
+                if self.option_error is None:
+                    try:    # usually ready in a few milliseconds
+                        event = self.events.get(timeout=0.35)
+                        getattr(self, 'on_' + event[0])(*event[1:])
+                    except queue.Empty:
+                        pass    # poll() shows it when it is there
+            return result
+        return polish.frozen(complete)
+
     def add_paths(self, paths):
+        return self.in_one_step(lambda: self._add_paths(paths))
+
+    def _add_paths(self, paths):
         found, skipped = image_paths(paths)
         known = {item.path for item in self.items}
         added = []
@@ -575,6 +599,9 @@ class PixelStudio:
         self.paint_key = None
 
     def remove(self, item):
+        return self.in_one_step(lambda: self._remove(item))
+
+    def _remove(self, item):
         if self.running or item not in self.items:
             return
         index = self.items.index(item)
@@ -590,6 +617,9 @@ class PixelStudio:
         self.sync()
 
     def clear_queue(self):
+        return self.in_one_step(self._clear_queue)
+
+    def _clear_queue(self):
         if self.running:
             return
         for item in list(self.items):
@@ -852,6 +882,10 @@ class PixelStudio:
                 return
         except tk.TclError:
             return
+        self.refresh_if_changed()
+        self.panel.after(400, self.tick)
+
+    def refresh_if_changed(self):
         if self.panel.winfo_ismapped():
             self.paint_indicator(); self.paint_rows()
             p = palette(self.app)
@@ -860,7 +894,6 @@ class PixelStudio:
                 self.show()
         elif self.indicator.cget('fg_color') != 'transparent':
             self.paint_indicator()
-        self.panel.after(400, self.tick)
 
     def refresh_language(self):
         hint = '\n\n' + str(tr('Fotoğrafları buraya sürükleyin')) + '\n' + str(tr('veya aşağıdan Fotoğraf ekle'))

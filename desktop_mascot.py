@@ -1389,23 +1389,25 @@ class Mascot:
         key = (anim, idx, self.facing, info, (self.mode == 'sleep' or petted) and int(self.zphase * 20), petted, self.scale)
         fw, fh = self.size
         ew, eh = extra.size if extra is not None else (0, 0)
-        width = max(fw, ew) + 2 * s
-        height = fh + eh
+        # Room for the sleeping z's is always there: when the window grew for them,
+        # its new part was a black box for a frame. (The key colour lets clicks through.)
+        width = max(fw, ew, 14 * s) + 2 * s
+        height = fh + max(eh, 16 * s)
         if key != self.last_drawn:
             canvas = Image.new('RGBA', (width, height), (0, 0, 0, 0))
             cx = (width - fw) // 2
-            canvas.alpha_composite(cat, (cx, eh))
+            canvas.alpha_composite(cat, (cx, height - fh))
             if extra is not None:
                 head = cx + (fw * 3 // 4 if self.facing > 0 else fw // 4)
                 ex = max(0, min(width - ew, head - ew // 2 if (info or petted) else head - 3 * s))
-                canvas.alpha_composite(extra, (ex, 0))
+                canvas.alpha_composite(extra, (ex, height - fh - eh))
             if self.mode in ('meow', 'meow-once'):
                 fx = mascot_sprites.meow_effect(s)
                 vfx = fx[(self.frame // 2) % len(fx)]
                 if self.facing < 0:
                     vfx = vfx.transpose(Image.FLIP_LEFT_RIGHT)
                 vx = cx + fw - vfx.width if self.facing > 0 else cx
-                canvas.alpha_composite(vfx, (max(0, min(width - vfx.width, vx)), max(0, eh + s)))
+                canvas.alpha_composite(vfx, (max(0, min(width - vfx.width, vx)), height - fh + s))
             # Pixel art and the bubble are opaque; anything else becomes the key colour.
             flat = Image.new('RGBA', canvas.size, KEY)
             alpha = canvas.getchannel('A').point(lambda v: 255 if v > 127 else 0)

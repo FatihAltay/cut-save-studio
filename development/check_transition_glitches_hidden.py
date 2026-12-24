@@ -42,15 +42,23 @@ SAME = 0.0012      # frames are the same picture below this changed fraction
 def pump(app, seconds):
     end = time.time() + seconds
     while time.time() < end:
-        app.update(); time.sleep(0.01)
+        # Never update(): with timers due again and again it does not return.
+        if not app.tk.dooneevent(2):
+            time.sleep(0.002)
 
 
-def arrays(frames):
+def arrays(frames, cats=()):
     import numpy as np
+    from PIL import ImageDraw
     from development.glitch_frames import to_image
     out = []
+    # Filming the real screen, the moving cat would make every frame differ:
+    # everywhere it was during this film is painted over in all frames.
+    boxes = {cat for _, (cat, _) in cats if cat} if os.environ.get('SCS_GLITCH_SCREEN') else ()
     for t, shot in frames:
         image = to_image(shot)
+        for x, y, w, h in boxes:
+            ImageDraw.Draw(image).rectangle((x, y, x + w, y + h), fill='#406080')
         out.append((t, image, np.asarray(image, dtype=np.int16)[::SCALE, ::SCALE]))
     return out
 
@@ -115,8 +123,8 @@ def torn(a, initial, origin, max_shift=900):
     return best
 
 
-def analyse(name, frames, trigger_at, content_origin, end_time):
-    data = arrays(frames)
+def analyse(name, frames, trigger_at, content_origin, end_time, cats=()):
+    data = arrays(frames, cats)
     before = [d for d in data if d[0] <= trigger_at]
     initial = (before[-1] if before else data[0])
     final = data[-1]
@@ -224,11 +232,21 @@ try:
     StudioPro.SETTINGS_FILE = os.path.join(OUT, 'state', 'settings.json')
     StudioPro.HISTORY_FILE = os.path.join(OUT, 'state', 'history.json')
     from desktop_app import create_app
-    from development.glitch_frames import Recorder
+    from development.glitch_frames import Recorder, ScreenRecorder
     app = create_app()
-    app.geometry('1500x950+40+40')
-    pump(app, 5)
+    if os.environ.get('SCS_GLITCH_X'):
+        pump(app, 4)  # shown first: the first show fits it to its own monitor
+    app.geometry('1500x950+%d+40' % (40 + int(os.environ.get('SCS_GLITCH_X', '0'))))
+    pump(app, 1)  # -topmost drops a position that is still pending
+    if os.environ.get('SCS_GLITCH_SCREEN'):
+        app.attributes('-topmost', True)
+    if os.environ.get('SCS_GLITCH_ZOOMED'):
+        pump(app, 8 if os.environ.get('SCS_GLITCH_X') else 1); app.state('zoomed')
+    pump(app, float(os.environ.get('SCS_GLITCH_WAIT', '5')))
     hwnd = ctypes.windll.user32.GetAncestor(app.winfo_id(), 2)
+    result['window'] = [app.winfo_rootx(), app.winfo_rooty(), app.winfo_width(), app.winfo_height(),
+                        app._get_window_scaling()]
+    print('window', result['window'], flush=True)
     if os.environ.get('SCS_GLITCH_EMULATE_SCREEN'):
         # The hidden desktop has no screen to grab (ImageGrab fails there and
         # the tab switch falls back to its in-window cover). On the user's
@@ -275,6 +293,16 @@ try:
             root = ctypes.windll.user32.GetAncestor(top.winfo_id(), 2)
             current[0].known[root] = shown_pixels[0]
         return top
+    native = polish.native_picture() if hasattr(polish, 'native_picture') else None
+    if native is not None:
+        original_paint = native.paint
+
+        def paint(shot, alpha):
+            if current[0] is not None:
+                current[0].alphas[native.hwnd] = alpha
+                current[0].known[native.hwnd] = shot
+            return original_paint(shot, alpha)
+        native.paint = paint
     if original_pixels is not None:  # older builds grabbed the screen instead
         polish.window_pixels = window_pixels
         polish.snapshot = snapshot
@@ -285,7 +313,8 @@ try:
         if prepare is not None:
             prepare()
         pump(app, 0.4)
-        recorder = Recorder(hwnd)
+        recorder = ScreenRecorder(hwnd) if os.environ.get('SCS_GLITCH_SCREEN') else Recorder(hwnd)
+        recorder_started[0] = 0.0
         current[0] = recorder
         recorder.start()
         pump(app, 0.12)
@@ -294,7 +323,7 @@ try:
         handler_ms = (time.perf_counter() - started) * 1000
         pump(app, after)
         frames = recorder.stop()
-        report = analyse(name, frames, started - recorder_started[0], content_origin(), recorder.last_time)
+        report = analyse(name, frames, started - recorder_started[0], content_origin(), recorder.last_time, recorder.cats)
         report["taken"] = recorder.taken
         report['handler_ms'] = round(handler_ms)
         report['settle_parts'] = getattr(polish, 'last_settle', None)
@@ -352,6 +381,10 @@ try:
             target.event_generate('<MouseWheel>', delta=-120, x=20, y=20, when='now')
             app.update(); time.sleep(0.03)
 
+    def pick(menu, value):
+        menu.set(value)
+        menu._command(value)
+
     import localization
     label = localization.LANGUAGES
 
@@ -397,12 +430,19 @@ try:
         ('gelismis_kapat', lambda: ws.advanced_button.invoke()),
         ('toplu_kuyruk_ac', lambda: app.batch_convert_button.invoke()),
         ('toplu_kuyruk_kapat', lambda: batch().close()),
+        ('kategori_gorsel', lambda: pick(app.combo_c_kategori, 'Görsel Formatı Değiştir')),
+        ('kategori_ses', lambda: pick(app.combo_c_kategori, 'Ses Dönüştür')),
+        ('kategori_video', lambda: pick(app.combo_c_kategori, 'Video Dönüştür')),
         ('sekme_donustur_piksel', lambda: pixel.open_tab()),
         ('sekme_piksel_siteler', lambda: sites.open_tab()),
         ('kaydir_siteler_3_tik', wheel_sites),
         ('sekme_siteler_indir', lambda: app.btn_nav_indir.invoke()),
         ('mod_kesitler', lambda: panel.tab_buttons[1].invoke()),
         ('mod_tamami', lambda: panel.tab_buttons[0].invoke()),
+        ('format_ekle', lambda: polish.chips['MOV'].invoke()),
+        ('format_cikar', lambda: polish.chips['MOV'].invoke()),
+        ('arsiv_ac', lambda: app.library_toggle.invoke()),
+        ('arsiv_kapat', lambda: app.library_toggle.invoke()),
         ('ek_cikti_ac', lambda: panel.outputs_ui.vertical_box.toggle()),
         ('ek_cikti_kapat', lambda: panel.outputs_ui.vertical_box.toggle()),
         ('kaynak_karti_ac', source_card_show),
@@ -432,6 +472,7 @@ try:
             film(name, action, after=2.2 if name.startswith(('tema', 'dil', 'dpi', 'dosya')) else 1.6, prepare=prepare.get(name))
         except Exception:
             result['transitions'][name] = {'error': traceback.format_exc()}
+    result['warm_error'] = getattr(polish, 'last_warm_error', None)
     app.destroy()
 except Exception:
     result['error'] = traceback.format_exc()

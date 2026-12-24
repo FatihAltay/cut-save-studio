@@ -86,8 +86,10 @@ class Wave3:
                         app.settings_drawer = old
                         old.grid()
                         app.btn_settings.configure(fg_color=brand_surface())
+                        self.fill_view(old)
                         return None
-                    old.destroy()
+                    old._scs_stale = True
+                    app.after(600, lambda: self.dispose(old))
                 except tk.TclError:
                     pass
             result = original()
@@ -103,6 +105,8 @@ class Wave3:
                 close = self.drawer_close_button(drawer)
                 if close is not None:
                     close.configure(command=clicked)
+                if self.lazy_drawer:
+                    self.fill_lazily(drawer)
             return result
 
         def drop_kept():
@@ -111,10 +115,10 @@ class Wave3:
             old = kept.pop('drawer', None)
             kept.clear()
             if old is not None:
-                try:
-                    old.destroy()
-                except tk.TclError:
-                    pass
+                # Destroying its ~600 parts took a third of the theme change:
+                # the passes skip it from now on, it goes in small slices.
+                old._scs_stale = True
+                app.after(600, lambda: self.dispose(old))
         for name in ('apply_theme', 'change_language'):
             method = getattr(app, name, None)
             if callable(method):
@@ -123,10 +127,26 @@ class Wave3:
                     return _method(*args, **kwargs)
                 setattr(app, name, wrapped)
 
+        def ready():
+            old = kept.get('drawer')
+            return old is not None and kept.get('inputs') == self.drawer_inputs()
+        self.drawer_ready, self.drawer_toggle = ready, toggle
+
         def clicked():
             # Built, placed, moved below the header and restyled: filmed as
             # six half-drawn drawers. Done under a still picture instead.
-            return self.polish.frozen(toggle, area='window', min_s=self.polish.QUICK_MIN_S, fade_ms=120)
+            # Only here: a drawer opened by code is complete when it returns.
+            self.lazy_drawer = True
+            try:
+                # The pointer is on '×': its picture is kept, without the highlight.
+                drawer = getattr(app, 'settings_drawer', None)
+                close = self.drawer_close_button(drawer) if drawer is not None else None
+                if close is not None:
+                    close._on_leave()
+                    app.update_idletasks()
+                return self.polish.frozen(toggle, area='window', min_s=self.polish.QUICK_MIN_S, fade_ms=120, drawer=True)
+            finally:
+                self.lazy_drawer = False
         app.toggle_settings = toggle
         try:
             app.btn_settings.configure(command=clicked)
@@ -138,6 +158,56 @@ class Wave3:
                 clicked()
                 return 'break'
         app.bind('<Escape>', escape, add='+')
+
+    lazy_drawer = False
+    open_mark = staticmethod(brand_surface)
+
+    def fill_lazily(self, drawer):
+        """What the open drawer shows now; the rows further down follow in slices."""
+        from edit_shortcuts import ShortcutPreferences
+        from widget_slices import LazyColumn
+
+        def pages(widget):
+            for child in widget.children.values():
+                if isinstance(child, ctk.CTkScrollableFrame):
+                    yield child
+                else:
+                    yield from pages(child)
+        drawer._scs_pages = list(pages(drawer))
+        for page in drawer._scs_pages:
+            rows = [child.rows for child in page.children.values() if isinstance(child, ShortcutPreferences)]
+            LazyColumn(self.app, page, rows)
+
+    def fill_view(self, drawer):
+        """Built in a smaller window, it may show rows now that are not there yet."""
+        waiting = [page for page in getattr(drawer, '_scs_pages', ()) if hasattr(page, '_scs_fill')]
+        if waiting:
+            self.app.update_idletasks()
+            for page in waiting:
+                page._scs_fill()
+
+    def dispose(self, root, parts=None):
+        """Destroy an unmapped widget tree a few controls at a time."""
+        import time
+        try:
+            if parts is None:
+                parts, stack = [], [root]
+                while stack:
+                    widget = stack.pop()
+                    inner = [c for c in widget.winfo_children() if hasattr(c, '_draw') or type(c) is tk.Frame]
+                    if inner:
+                        stack.extend(inner)
+                    elif widget is not root:
+                        parts.append(widget)
+            end = time.perf_counter() + 0.01
+            while parts and time.perf_counter() < end:
+                parts.pop().destroy()
+            if parts:
+                self.app.after(12, lambda: self.dispose(root, parts))
+            else:
+                root.destroy()
+        except tk.TclError:
+            pass  # the app was closed meanwhile
 
     def drawer_inputs(self):
         """Everything the drawer shows that can change while it is closed."""

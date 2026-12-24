@@ -9,6 +9,9 @@ import traceback
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT.parent))
 sys.dont_write_bytecode = True
+if __name__ == "__main__":
+    import startup_splash
+    startup_splash.show(Path(os.environ.get('SCS_DEV_STATE_DIR', str(ROOT / 'state'))) / 'settings.json')
 from runtime_paths import media_engine
 os.environ["PATH"] = str(Path(media_engine('ffmpeg')).parent) + os.pathsep + os.environ.get("PATH", "")
 for folder in ("state", "logs", "media", "output"):

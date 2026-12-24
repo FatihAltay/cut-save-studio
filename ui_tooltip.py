@@ -7,13 +7,14 @@ WATCH_MS = 150  # while shown: is the pointer still on the control, has the wind
 
 
 class Tooltip:
+    latest=None  # the tip scheduled last (desktop_ui_polish.at_rest)
     def __init__(self,widget,text):
         self.widget=widget;self.text=text;self.timer=None;self.window=None;self.watch=None;self.anchor=None
         widget.bind('<Enter>',self.schedule,add='+')
         for event in ('<Leave>','<ButtonPress>','<Destroy>','<Unmap>'):
             widget.bind(event,self.hide,add='+')
     def schedule(self,event=None):
-        self.hide();self.timer=self.widget.after(500,self.show)
+        self.hide();self.timer=self.widget.after(500,self.show);Tooltip.latest=self
     def pointer_inside(self):
         """<Leave> is not always delivered (fast moves, a window appearing under
         the pointer), so the pointer position itself decides."""

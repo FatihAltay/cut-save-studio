@@ -172,6 +172,7 @@ class SplitScroll:
 
     def update(self):
         """Place the column; True if it moved."""
+        self.paint_strips()
         body, slot = self.body, self.slot
         if not self.shown():
             if self.placed is not None and not self.panel.winfo_ismapped():
@@ -204,15 +205,19 @@ class SplitScroll:
         tk.Place.place_configure(body, x=spot[0], y=spot[1], width=spot[2], height=spot[3])
         return True
 
+    def paint_strips(self):
+        """The empty strips behind the column follow the page's colour at once:
+        after a theme change they stayed dark until the next tick."""
+        bg = self.canvas.cget('bg')
+        for strip in (self.slot, getattr(self.ws, 'header_spacer', None)):
+            if strip is not None and strip.cget('bg') != bg:
+                tk.Frame.configure(strip, bg=bg)
+
     def tick(self):
         try:
             if not self.panel.winfo_exists():
                 return
             self.update()
-            bg = self.canvas.cget('bg')
-            for strip in (self.slot, getattr(self.ws, 'header_spacer', None)):
-                if strip is not None and strip.cget('bg') != bg:
-                    tk.Frame.configure(strip, bg=bg)
         except Exception:
             pass
         self.app.after(40, self.tick)

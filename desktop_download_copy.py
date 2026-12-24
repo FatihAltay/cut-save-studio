@@ -151,6 +151,20 @@ def refresh(workspace):
     panel.bound_language=loc.language;panel._preview_locale=loc.language
     panel.refresh_lists()
 
+_widths={}
+def text_width(widget):
+    """Font measurement of a caption; the 450 ms pass asks for the same ones forever."""
+    font=widget.cget('font');text=str(widget.cget('text'))
+    key=(font.cget('family'),font.cget('size'),font.cget('weight'),text)
+    if key not in _widths:
+        if len(_widths)>500:_widths.clear()
+        _widths[key]=font.measure(text)
+    return _widths[key]
+
+def wrap_label(button,pixels):
+    label=button._text_label
+    if str(label.cget('wraplength'))!=str(pixels):label.configure(wraplength=pixels)
+
 def fit_controls(workspace):
     """Allow complete localized labels to wrap without pushing adjacent columns."""
     import math
@@ -171,11 +185,11 @@ def fit_controls(workspace):
             if widget.winfo_manager()=='grid':cap=max(90,(available-32)/count)
             elif widget.pack_info().get('fill')=='x':cap=max(120,available-24)
             else:cap=max(90,min(260,available/count-14))
-            width=min(cap,max(130,widget.cget('font').measure(str(widget.cget('text')))+24))
-            lines=max(1,math.ceil(widget.cget('font').measure(str(widget.cget('text')))/max(60,width-24)))
+            width=min(cap,max(130,text_width(widget)+24))
+            lines=max(1,math.ceil(text_width(widget)/max(60,width-24)))
             height=max(40,lines*20+12)
             if widget.cget('width')!=width or widget.cget('height')!=height:widget.configure(width=width,height=height)
-            widget._text_label.configure(wraplength=round((width-20)*scale))
+            wrap_label(widget,round((width-20)*scale))
         elif isinstance(widget,ctk.CTkLabel) and widget.master in panel.option_cells:
             widget.configure(wraplength=max(80,widget.master.winfo_width()/widget._get_widget_scaling()-24))
 
@@ -184,16 +198,16 @@ def fit_controls(workspace):
     buttons=panel.tab_buttons
     scale=panel._get_widget_scaling()
     available=max(160,panel.body.winfo_width()/scale-16)
-    preferred=max(160,max(b.cget('font').measure(str(b.cget('text')))/scale+32 for b in buttons))
+    preferred=max(160,max(text_width(b)/scale+32 for b in buttons))
     width=min(180,preferred,max(72,available/2-8))
     heights=[]
     for button in buttons:
-        measure=button.cget('font').measure(str(button.cget('text')))/scale
+        measure=text_width(button)/scale
         lines=max(1,math.ceil(measure/max(40,width-24)))
         heights.append(max(44,lines*22+16))
     height=max(heights)
     for button in buttons:
         if button.cget('width')!=width or button.cget('height')!=height:
             button.configure(width=width,height=height)
-        button._text_label.configure(wraplength=round((width-24)*scale))
+        wrap_label(button,round((width-24)*scale))
     panel.outputs_ui.layout()

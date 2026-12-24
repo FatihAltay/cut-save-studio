@@ -57,6 +57,9 @@ class ResizeControls(ctk.CTkFrame):
         return resolve_resize(meta['width'],meta['height'],self.snapshot(),video=meta.get('kind')=='video')
     def tick(self):
         if not self.winfo_exists():return
+        self.refresh()
+        self.after(400,self.tick)
+    def refresh(self):
         visible=self.app.combo_c_kategori.get() in ('Video Dönüştür','Görsel Formatı Değiştir')
         if visible and not self.winfo_manager():self.pack(before=self.app.native_size_summary,fill='x',padx=20,pady=8)
         elif not visible:self.pack_forget()
@@ -80,7 +83,6 @@ class ResizeControls(ctk.CTkFrame):
         key=(str(text),getattr(text,'values',None))
         if getattr(self,'_info_key',None)!=key:
             self._info_key=key;self.info.configure(text=text)
-        self.after(400,self.tick)
     def preview(self):
         from pathlib import Path
         path=getattr(self.app,'_convert_last_output',None)

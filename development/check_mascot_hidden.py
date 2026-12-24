@@ -114,7 +114,15 @@ try:
     dm.stop_sound = lambda: None
     # Start from defaults: no saved home, yellow cat, wandering off until the wander test.
     dm.save_settings(enabled=True, cat='cat-1', roam=False, home=None, sound=True, volume=70)
-    app = create_app(); app.geometry('1500x950+40+40'); pump(app, 4)
+    app = create_app(); app.geometry('1500x950+40+40')
+    # The modes are sampled every 0.1 s: no idle page preparation (up to 1 s) in between.
+    app.ui_polish.WARM_IDLE_S = app.ui_polish.WARM_DRAWER_IDLE_S = float('inf')
+    pump(app, 4)
+    # The cat starts once the window is shown, and that now waits for a settled
+    # layout: on a loaded machine 4 s were not enough.
+    waited = time.time() + 20
+    while time.time() < waited and not getattr(getattr(app, 'mascot', None), 'visible', False):
+        pump(app, 0.2)
     cat = app.mascot
     checks['mascot_installed_and_visible'] = cat is not None and cat.visible and cat.top.winfo_viewable()
     bar = app.public_url_panel.progress

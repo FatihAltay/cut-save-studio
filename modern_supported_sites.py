@@ -26,6 +26,11 @@ def palette(app):
     return shared(app)
 
 
+def language():
+    import localization
+    return localization.language
+
+
 def luminance(hex_color):
     value = hex_color.lstrip('#')
     channels = [int(value[i:i + 2], 16) / 255 for i in (0, 2, 4)]
@@ -119,8 +124,7 @@ class SitesTab:
 
         def apply_theme(value, initial=False):
             result = theme(value, initial=initial)
-            for delay in (0, 400, 900):
-                app.after(delay, self.repaint)
+            self.repaint()      # with the rest of the window, not on a later timer
             return result
         app.apply_theme = apply_theme
         language = app.change_language
@@ -157,6 +161,9 @@ class SitesTab:
         self.others_title.pack(fill='x', padx=24, pady=(24, 12))
         self.others = tk.Canvas(panel, highlightthickness=0, bd=0, height=10)
         self.others.pack(fill='x', padx=24)
+        # The final width arrives after the padding: draw for it at once, not
+        # at the next periodic check (the grid jumped 0.4 s after opening).
+        self.others.bind('<Configure>', lambda e: self.panel.after_idle(self.repaint), add='+')
         self.note = ctk.CTkLabel(panel, text='', anchor='w', justify='left', text_color=brand.TEXT_SECONDARY,
                                  font=ctk.CTkFont(size=13))
         self.note.pack(fill='x', padx=24, pady=(20, 24))
@@ -177,7 +184,7 @@ class SitesTab:
         key = round((width - 2 * pad) / 4)
         if key != getattr(self, '_width_key', None):
             self._width_key = key
-            self.panel.after_idle(self.draw)
+            self.panel.after_idle(self.repaint)
 
     def filter(self):
         query = self.search.get().strip()
@@ -225,7 +232,7 @@ class SitesTab:
             return
         from supported_sites import initials
         p = palette(self.app); s = self.scale()
-        self.paint_key = (p['canvas'], p['panel'], p['text'], width, self.query, s)
+        self.paint_key = self.look()
         regular, bold = self.fonts(s)
         popular = [site for site in self.data['popular'] if matches(site['name'], self.query)]
         others = [name for name in self.data['others'] if matches(name, self.query)]
@@ -275,10 +282,14 @@ class SitesTab:
         self.others_title.configure(text=RawText(f"{tr('Diğer siteler')} ({len(others)})"))
 
     # ---- refresh ------------------------------------------------------
+    def look(self):
+        """Everything the drawing depends on; the same look is not drawn twice."""
+        p = palette(self.app)
+        return (p['canvas'], p['panel'], p['text'], self.others.winfo_width(), self.query, self.scale(), language())
+
     def repaint(self):
-        self.paint_key = None
         self.paint_indicator()
-        if self.shown():
+        if self.shown() and self.look() != self.paint_key:
             self.draw()
 
     def tick(self):
@@ -288,15 +299,17 @@ class SitesTab:
                 return
         except tk.TclError:
             return
+        self.refresh_if_changed()
+        self.panel.after(400, self.tick)
+
+    def refresh_if_changed(self):
+        """Also run by window_transition, so a new window size is not redrawn once more later."""
         if self.panel.winfo_ismapped():
             self.paint_indicator()
-            p = palette(self.app)
-            key = (p["canvas"], p["panel"], p["text"], self.others.winfo_width(), self.query, self.scale())
-            if key != self.paint_key:
+            if self.look() != self.paint_key:
                 self.draw()
         elif self.indicator.cget('fg_color') != 'transparent':
             self.paint_indicator()
-        self.panel.after(400, self.tick)
 
     def refresh_language(self):
         self.note.configure(text=RawText(str(tr('Logolar sahiplerinin ticari markalarıdır. Simgeler: Simple Icons (CC0).'))))

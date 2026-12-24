@@ -65,6 +65,11 @@ class FileDrop:
         TkinterDnD.require(target.winfo_toplevel())
         self.register(target)
     def register(self,widget):
+        # Registering makes Windows create the widget's window at once (~2 ms
+        # each, also on closed pages); while the app starts that waits its turn.
+        import startup_batch
+        startup_batch.later(widget,lambda:self._register(widget))
+    def _register(self,widget):
         from tkinterdnd2 import DND_FILES
         if str(widget) in self.registered:return
         self.registered.add(str(widget));widget.drop_target_register(DND_FILES)

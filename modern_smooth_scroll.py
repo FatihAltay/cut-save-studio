@@ -18,6 +18,8 @@ Classic never loads this.
 import time
 import tkinter as tk
 
+import startup_batch
+
 STEP = 80            # logical pixels per wheel notch (delta 120)
 # Share of the remaining distance per frame. 1.0 = the notch lands at once.
 # An eased glide (0.38 and 0.6 tried) was filmed with single frames showing the
@@ -83,6 +85,7 @@ class SmoothScroll:
         try:
             # It now lies over the page's edge: slimmer than CTk's 16 px.
             bar.configure(width=BAR_WIDTH)
+            bar.configure(command=lambda *view: self.steady(canvas, lambda: canvas.yview(*view)))
         except (tk.TclError, ValueError):
             pass
         self.bars[frame] = {'level': 0.0, 'shown': None, 'colors': None, 'wheel_at': 0.0, 'fits': True}
@@ -193,19 +196,32 @@ class SmoothScroll:
         if abs(target - position) < 0.75:
             position = target
         glide[0] = position
-        try:
+        def move():
             canvas.yview_moveto(round(position) / total)
+            fill = getattr(self.owner(canvas), '_scs_fill', None)
+            if fill is not None:
+                fill()      # rows still being built in the background (widget_slices)
+            if startup_batch.waiting():
+                startup_batch.paint_on_screen()     # built, not painted yet
             # Move the canvas and every embedded control in one pass: left to
             # later idle turns, a row was drawn at its old and new place for a
             # frame (filmed as doubled labels).
             canvas.update_idletasks()
+        glide[2] = 'moving'  # notches arriving meanwhile only move the target
+        try:
+            self.steady(canvas, move)
         except tk.TclError:
             glide[2] = None
             return
-        if position == target:
+        if position == glide[1]:
             glide[2] = None
             return
         glide[2] = self.app.after(FRAME_MS, lambda: self.glide(canvas, total))
+
+    def steady(self, canvas, move):
+        """Show the step once the strip that came into view is painted too."""
+        steady = getattr(getattr(self.app, 'ui_polish', None), 'steady', None)
+        return steady(canvas, move) if steady is not None else move()
 
     # ---- scrollbar --------------------------------------------------------
     def real_pointer(self):

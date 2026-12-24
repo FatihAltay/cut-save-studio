@@ -33,6 +33,9 @@ def install(workspace):
             # removes its scrollbar. Scale the reservation with CTk's scrollbar.
             bar=root._scrollbar
             def reserve(event=None,root=root,bar=bar):
+                # modern_smooth_scroll lays the bar over the page: reserving room
+                # when it faded in made the page 10 px narrower for a moment.
+                if getattr(bar,'_scs_autohide',False):return
                 info=bar.grid_info()
                 track=int(info.get('column',1))
                 root._parent_frame.grid_columnconfigure(track,minsize=bar.winfo_reqwidth())

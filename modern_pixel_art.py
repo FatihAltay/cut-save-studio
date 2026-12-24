@@ -425,6 +425,11 @@ class ConvertPixelArt(PixelArtSection):
 
     def tick(self):
         if not self.winfo_exists():return
+        self.refresh()
+        self.after(400,self.tick)
+
+    def refresh(self):
+        """Its rows follow the category (also called at once when that changes)."""
         app=self.app;visible=app.combo_c_kategori.get()==IMAGE_CATEGORY
         if visible and not self.winfo_manager():
             anchor=getattr(app,'conversion_resize',None)
@@ -439,7 +444,6 @@ class ConvertPixelArt(PixelArtSection):
             if self.pixel_active():self.show_jpeg_hint(app.combo_c_hedef_fmt.get()=='JPG / JPEG')
             path=self.source()
             if path!=self._last:self._last=path;self.changed()
-        self.after(400,self.tick)
 
 
 class PhotoPixelArt(PixelArtSection):

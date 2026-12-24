@@ -17,8 +17,10 @@ import tkinter.font as tkfont
 import customtkinter
 import localized_widgets as ctk
 import localization
+import startup_batch
 from localization import RawText
 from ui_tooltip import Tooltip
+from widget_tree import children
 
 STYLE = os.environ.get('SCS_BUTTON_STYLE', 'box').strip().lower()
 if STYLE not in ('text', 'box'):
@@ -162,7 +164,7 @@ class Polish:
             return False
 
         def visit(widget):
-            for child in widget.winfo_children():
+            for child in children(widget):
                 visit(child)
             if not isinstance(widget, ctk.CTkButton) or widget in self.styled:
                 return
@@ -199,7 +201,7 @@ class Polish:
             done = self.rounded = {}
 
         def visit(widget):
-            for child in widget.winfo_children():
+            for child in children(widget):
                 visit(child)
             if widget is nav:
                 return
@@ -445,7 +447,7 @@ class Polish:
         app = self.app
         self.curtain = tk.Frame(app, bd=0, highlightthickness=0)
         self.curtain_state = None
-        self.switching = False
+        self.switching = self.steadying = self.warming = self.collecting = False
 
         def original(tab):
             return app.sekme_degistir(tab)
@@ -460,8 +462,10 @@ class Polish:
             same = getattr(self.ws, 'tab', None) == ('convert' if tab == 'edit' else tab)
             if same:
                 return original(tab)
-            return self.frozen(lambda: original(tab))
+            return self.frozen(lambda: original(tab), page='convert' if tab == 'edit' else tab)
         self.curtained = switch
+        app.after(2500, self.warm_pages)
+        app.after(1200, self.prebuild)
         for button, tab in ((app.btn_nav_indir, 'indir'), (app.btn_nav_convert, 'convert')):
             try:
                 button.configure(command=lambda tab=tab: self.curtained(tab))
@@ -474,7 +478,624 @@ class Polish:
     # whole page; they settle sooner behind the picture.
     QUICK_MIN_S = 0.1
 
-    def frozen(self, action, area='content', min_s=None, fade_ms=0):
+    def frozen(self, action, area='content', min_s=None, fade_ms=0, page=None, drawer=False):
+        """Run a visible change under a still picture of the window (Windows).
+
+        page: the tab this change opens. Its picture from the last visit is
+        shown at once (a few ms after the click) while the real page is laid
+        out and painted underneath; without one (first visit, other size,
+        theme or language) the old page stays until the new one is ready.
+        drawer: the settings open or close; both states have a picture too.
+        """
+        picture = self.native_picture()
+        if picture is None:
+            return self.frozen_tk(action, area=area, min_s=min_s, fade_ms=fade_ms)
+        app = self.app
+        try:
+            mapped = app.winfo_ismapped()
+        except tk.TclError:
+            mapped = False
+        if self.switching or not mapped:
+            return action()
+        self.switching = True
+        self.watch_maps()
+        started = time.perf_counter()
+        rail = mark = left = None
+        try:
+            if area == 'content':
+                box = self.content_box(False)
+            else:
+                box = self.beside_rail() if drawer else (0, 0, app.winfo_width(), app.winfo_height())
+            shot = picture.capture(box)
+            shown = shot
+            if page is not None and shot is not None:
+                look, leaving = self.page_look(box), getattr(self.ws, 'tab', None)
+                self.page_pictures[leaving] = (look, shot, self.changes.stamp())
+                known = self.page_pictures.get(page)
+                # Opening a page closes the archive pane. A page that changed
+                # while it was closed is never shown as it was.
+                if (known is not None and known[0] == self.page_look(box, archive=False)
+                        and not self.changes.changed(page, known[2])):
+                    shown = known[1]
+                    mark = lambda: self.mark_rail(page)
+                else:
+                    mark = None
+                rail = self.hold_rail(box[0])
+            elif drawer and shot is not None:
+                opening = getattr(app, 'settings_drawer', None) is None
+                tab = self.ws.tab
+                left = self.drawer_pictures[not opening, tab] = [self.drawer_look(box), shot, None, None]
+                known = self.drawer_pictures.get((opening, tab))
+                if (known is not None and known[0] == left[0] and (not opening or self.wave3.drawer_ready())
+                        and self.drawer_picture_fits(known, tab)):
+                    shown, fade_ms = known[1], 0
+                    mark = lambda: self.mark_settings(opening)
+                rail = self.hold_rail(box[0])
+            if shown is not None:
+                # The rail's old picture leaves in the refresh that brings the page's.
+                picture.show(shown, box, through=shown is not shot, before=mark, other=rail if mark else None)
+                if mark:
+                    rail = None
+            pictured = time.perf_counter()
+            held = self.hold_painting(box[1]) if shown is not None else ()
+            self.collecting = startup_batch.collect()
+            try:
+                return action()
+            finally:
+                try:
+                    acted = time.perf_counter()
+                    self.flush_repaint()
+                    self.settle_page(held)
+                    self.last_settle.update(picture_ms=round((pictured - started) * 1000),
+                                            action_ms=round((acted - pictured) * 1000))
+                except tk.TclError:
+                    pass  # the window was closed meanwhile
+        finally:
+            self.switching = False
+            if left is not None:
+                if getattr(app, 'settings_drawer', None) is not None:
+                    self.changes.watch('drawer', app.settings_drawer)
+                left[2:] = self.changes.stamp(), self.page_checksum()   # what follows is a real change
+            if fade_ms > 0:
+                self.fade_picture(picture, fade_ms)
+            picture.hide(rail)
+            self.pack_pictures()
+
+    def mark_rail(self, page):
+        """The rail marks the new page in the same frame as its picture."""
+        import ui_theme as brand
+        app = self.app
+        app.service_selected = page
+        app.refresh_navigation()
+        for button, tab in ((app.btn_nav_indir, 'indir'), (app.btn_nav_convert, 'convert')):
+            color = brand.TEXT_PRIMARY if tab == page else brand.TEXT_SECONDARY
+            if button.cget('text_color') != color:
+                button.configure(text_color=color)
+        for name, tab in (('pixel_studio', 'pixel'), ('sites_tab', 'sites')):
+            section = getattr(app, name, None)
+            if section is not None:
+                section.button.set_active(tab == page)
+        self.pump(0.1)      # painted by the time the picture appears
+
+    def mark_settings(self, opened):
+        self.app.btn_settings.configure(fg_color=self.wave3.open_mark() if opened else 'transparent')
+        self.pump(0.03)
+
+    def page_checksum(self):
+        """What the window shows right of the rail, without the open drawer."""
+        x, y, width, height = self.beside_rail()
+        drawer = getattr(self.app, 'settings_drawer', None)
+        if drawer is not None and drawer.winfo_ismapped():
+            width = drawer.winfo_x() - x
+        shot = self.native_picture().capture((x, y, width, height)) if width > 0 else None
+        return shot and shot.checksum()
+
+    def drawer_picture_fits(self, known, tab):
+        """The page still is as it was when the change that hid the picture ended."""
+        stamp = self.changes.stamp()
+        if known[2] is None:
+            return False
+        if getattr(self.app, 'settings_drawer', None) is None and self.changes.changed('drawer', known[2]):
+            return False    # a line in the closed drawer has news
+        if self.changes.changed(tab, known[2]):
+            # Touched, but maybe not to look different.
+            if known[3] is None or known[3] != self.page_checksum():
+                return False
+            known[2] = stamp
+        return True
+
+    def beside_rail(self):
+        edge = self.app.nav_frame.winfo_width()
+        return edge, 0, self.app.winfo_width() - edge, self.app.winfo_height()
+
+    def drawer_look(self, box):
+        app = self.app
+        return (box, getattr(self.ws, 'tab', None), palette(app)['canvas'], localization.language,
+                app._get_window_scaling(), bool(getattr(app, 'library_visible', False)))
+
+    def hold_rail(self, width):
+        """No picture of the new page: the rail changes with the page, not before.
+
+        Its own click-through picture; the next click still reaches the rail.
+        """
+        box = (0, 0, width, self.app.winfo_height())
+        shot = self.rail_picture.capture(box) if width > 0 else None
+        if shot is not None and self.rail_picture.show(shot, box, through=True):
+            return self.rail_picture
+        return None
+
+    def page_look(self, box, archive=None):
+        """Pictures of pages are only valid for the same size and appearance."""
+        app = self.app
+        if archive is None:
+            archive = bool(getattr(app, 'library_visible', False))
+        return (box, palette(app)['canvas'], localization.language, app._get_window_scaling(), archive,
+                getattr(app, 'settings_drawer', None) is not None)
+
+    # ---- pages prepared while nobody is using the app -------------------
+    PAGES = ('convert', 'pixel', 'sites', 'indir')
+    WARM_EVERY_MS = 700
+    WARM_IDLE_S = 1.5
+    WARM_POINTER_IDLE_S = 3.0   # while the pointer rests on the window
+    WARM_DRAWER_IDLE_S = 4.0
+
+    def prebuild(self, waiting=None):
+        """Create the native windows of closed pages and sections, a few per turn.
+
+        Windows makes them when a part is first shown, ~3 ms each: a third to
+        half of every first opening. Unmapped, one by one, nobody notices.
+        """
+        try:
+            if waiting is None:
+                waiting = [self.app.paned]
+            end = time.perf_counter() + 0.012
+            while waiting and time.perf_counter() < end:
+                widget = waiting.pop()
+                if widget.winfo_exists() and not isinstance(widget, (tk.Menu, tk.Toplevel)):
+                    if not self.switching:
+                        widget.winfo_id()
+                    waiting.extend(widget.children.values())
+            if waiting:
+                self.app.after(25, lambda: self.prebuild(waiting))
+        except tk.TclError:
+            pass  # closed meanwhile
+
+    def warm_pages(self):
+        """Have a picture of every page ready, also for its first visit.
+
+        A page never opened at this size/theme/language needs its full layout
+        and paint before it can be shown. With no input for a moment, one
+        such page is opened, drawn and closed again under a picture of the
+        unchanged window (nothing visible happens), so the click finds it.
+        """
+        try:
+            if not self.app.winfo_exists():
+                return
+            page = self.cold_page()
+            if page is not None:
+                self.warm_page(page)
+            elif self.pages_ready and self.cold_drawer():
+                self.warm_drawer()
+        except tk.TclError:
+            pass
+        except Exception as exc:
+            self.last_warm_error = repr(exc)
+            return
+        try:
+            self.app.after(self.WARM_EVERY_MS, self.warm_pages)
+        except tk.TclError:
+            pass
+
+    def cold_drawer(self):
+        """The settings drawer takes the longest to build: have it built too."""
+        import page_picture
+        ready = getattr(getattr(self, 'wave3', None), 'drawer_ready', None)
+        if (ready is None or page_picture.seconds_since_input() < self.WARM_DRAWER_IDLE_S or not self.at_rest()):
+            return False
+        if not ready():
+            return self.first_try(('drawer', self.wave3.drawer_inputs()))
+        # Built: is there a picture of it beside the open page as it is now?
+        tab, box = self.ws.tab, self.beside_rail()
+        look, known = self.drawer_look(box), self.drawer_pictures.get((True, tab))
+        if known is not None and known[0] == look and self.drawer_picture_fits(known, tab):
+            return False
+        return self.first_try(('drawer', look, self.page_checksum()))
+
+    def again(self, page):
+        """A closed page changed: prepare it anew, ever more rarely if it goes on."""
+        now = time.monotonic()
+        waits = self.warm_again = getattr(self, 'warm_again', {})
+        after, wait = waits.get(page, (0, 2.0))
+        if now < after:
+            return False
+        if now > after + 60:
+            wait = 2.0
+        waits[page] = (now + wait, min(wait * 3, 60.0))
+        return True
+
+    def first_try(self, what):
+        """Never prepare the same thing again and again if it does not stick."""
+        tries = self.warm_tries = getattr(self, 'warm_tries', {})
+        if len(tries) > 200:
+            tries.clear()
+        tries[what] = tries.get(what, 0) + 1
+        return tries[what] <= 2
+
+    def warm_drawer(self):
+        """Built, laid out and closed again under a picture; painted in idle slices."""
+        toggle, self._warm_look = self.wave3.drawer_toggle, None
+
+        def build(held):
+            # The rows in view; the others follow when it is opened.
+            from page_picture import input_waiting
+            app = self.app
+            self.wave3.lazy_drawer = True
+            before = None
+            try:
+                box = self.beside_rail()
+                closed = self.page_checksum()
+                toggle()
+                self.changes.watch('drawer', app.settings_drawer)
+                self.pump(self.SETTLE_MAX_S)
+                if not input_waiting():
+                    # Its picture, too: the click then shows it at once.
+                    self.settle_page(held)
+                    if not input_waiting():
+                        shot = self.native_picture().capture(box)
+                        before = shot and [self.drawer_look(box), shot, None, closed]
+                    held[:] = self.hold_painting()
+                    self.collecting = startup_batch.collect()
+                toggle()
+                if before:
+                    self.pump(self.SETTLE_MAX_S)
+                    self.lay_out()
+                    before[2] = self.changes.stamp()
+                    self.drawer_pictures[True, self.ws.tab] = before
+            finally:
+                self.wave3.lazy_drawer = False
+            self.same_page = getattr(self.app, 'settings_drawer', None) is None
+        self.under_picture(build)
+
+    def at_rest(self):
+        """Nothing is running, open or half done that a prepared page could disturb."""
+        app = self.app
+        cat = getattr(app, 'mascot', None)
+        if getattr(cat, 'visible', False) and getattr(cat, 'mode', None) not in ('sleep', 'sit', 'idle', 'laydown'):
+            return False  # it would stop in mid-step for that moment
+        rail_tip = getattr(app, 'navigation_help', None)
+        if any(tip is not None and (tip.timer or tip.window)
+               for tip in (Tooltip.latest, rail_tip if getattr(rail_tip, 'shown', None) else None)):
+            return False  # leaving the page for a moment would take the tip away
+        return not (self.switching or self.native_picture() is None
+                    or getattr(self.ws, 'tab', None) not in self.PAGES
+                    or app.state() not in ('normal', 'zoomed') or not app.winfo_viewable()
+                    or float(app.attributes('-alpha')) < 0.99 or app.grab_current() is not None
+                    or getattr(app, 'settings_drawer', None) is not None
+                    or str(app.sag_frame) in tuple(map(str, app.paned.panes()))
+                    or getattr(getattr(app, 'theme_transition', None), 'running', False)
+                    or self.busy() or str(app.btn_donustur_baslat.cget('state')) == 'disabled'
+                    or (self.ws.tab == 'indir' and self.panel.metadata is not None))
+
+    pages_ready = False     # nothing left to prepare: the drawer's turn
+
+    def cold_page(self):
+        import page_picture
+        self.pages_ready = False
+        if page_picture.seconds_since_input() < self.WARM_IDLE_S or not self.at_rest():
+            return None
+        if page_picture.seconds_since_input() < self.WARM_POINTER_IDLE_S:
+            x, y = self.app.winfo_pointerxy()
+            left, top = self.app.winfo_rootx(), self.app.winfo_rooty()
+            if left <= x < left + self.app.winfo_width() and top <= y < top + self.app.winfo_height():
+                return None     # about to be used: not now
+        current = self.ws.tab
+        look = self.page_look(self.content_box(False))
+        if look != getattr(self, '_warm_look', None):
+            self._warm_look = look  # let a new size or theme settle first
+            return None
+        for page in self.PAGES:
+            if page == current:
+                continue
+            if self.page_pictures.get(page, (None,))[0] != look:
+                if self.first_try((page, look)):
+                    return page
+            elif (time.monotonic() - self.changes.at[page] > 1.0
+                    and self.changes.changed(page, self.page_pictures[page][2])
+                    and self.again(page)):
+                return page
+        self.pages_ready = True
+        return None
+
+    def warm_page(self, page):
+        app, current = self.app, self.ws.tab
+
+        def visit(held):
+            from page_picture import input_waiting
+            app.sekme_degistir(page)
+            # Laid out first, painted after: input can end it in between.
+            self.pump(self.SETTLE_MAX_S)
+            if not input_waiting():
+                self.restyle_page()
+                self.pump(self.SETTLE_MAX_S)
+            if input_waiting():
+                if self.ws.tab == page:
+                    app.sekme_degistir(current)
+                    self.same_page = True
+                return
+            self.settle_page(held)
+            box = self.content_box(False)
+            # Somebody is back: return to their page before handling the click.
+            if self.ws.tab != page:
+                return  # they opened another page meanwhile
+            shot = None if input_waiting() else self.native_picture().capture(box)
+            if shot is not None:
+                self.page_pictures[page] = (self.page_look(box), shot, self.changes.stamp())
+            held[:] = self.hold_painting()
+            self.collecting = startup_batch.collect()
+            app.sekme_degistir(current)
+            self.same_page = True
+        self.under_picture(visit)
+
+    def under_picture(self, change):
+        """Run `change`, which ends where it began, without anything visible."""
+        app, picture = self.app, self.native_picture()
+        focus = app.focus_get()
+        whole = (0, 0, app.winfo_width(), app.winfo_height())
+        shot = picture.capture(whole)
+        if shot is None or not picture.show(shot, whole):
+            return
+        self.switching = self.warming = True
+        self.same_page = False
+        places = self.places()
+        self.watch_maps()
+        held = self.hold_painting()
+        self.collecting = startup_batch.collect()
+        try:
+            change(held)
+        finally:
+            # Back where it was: a click that waited gets the right control.
+            self.warming = False
+            app.update_idletasks()
+            picture.let_through(True)
+            if self.same_page:
+                # The page that was open is back, unchanged: its pixels are put
+                # back instead of painting it again (300-400 ms).
+                self.pump(self.SETTLE_MAX_S)
+                if self.collecting:
+                    self.collecting = False
+                    startup_batch.paint_collected(app)
+                self.release_painting(held, repaint=False)
+                if self.places() != places:
+                    self.release_painting(held)
+                    self.pump(self.SETTLE_MAX_S)
+                elif not shot.restore(app.winfo_id()):
+                    self.release_painting(held)
+            else:
+                self.settle_page(held)
+            self.switching = False
+            self.mapped_frozen = []
+            picture.hide()
+            self.pack_pictures()
+        if focus is not None and focus.winfo_exists() and app.focus_get() is not focus:
+            focus.focus_set()
+
+    def steady(self, widget, action):
+        """A small move inside `widget` (a scroll step), shown when painted.
+
+        Windows moves the old pixels at once and the page paints the strip
+        that came into view later: the row at the edge showed twice (filmed:
+        30-250 ms). The old picture stays over the area for that moment.
+        """
+        app, picture = self.app, self.native_picture()
+        if (picture is None or self.switching or self.steadying or picture.shot is not None
+                or widget.winfo_toplevel() is not app or not widget.winfo_viewable()):
+            return action()
+        box = (widget.winfo_rootx() - app.winfo_rootx(), widget.winfo_rooty() - app.winfo_rooty(),
+               widget.winfo_width(), widget.winfo_height())
+        shot = picture.capture(box)
+        if shot is None or not picture.show(shot, box):
+            return action()
+        self.steadying = True
+        try:
+            result = action()
+            self.pump(0.5)
+            return result
+        finally:
+            self.steadying = False
+            if picture.shot is shot:
+                picture.hide()
+
+    def pack_pictures(self, delay_ms=400):
+        """Compress the page pictures once the change is over, one per turn."""
+        def pack():
+            if self.switching:
+                return      # the next change packs them
+            shown = self.native_picture().shot
+            for shot in [entry[1] for entry in (*self.page_pictures.values(), *self.drawer_pictures.values())]:
+                if shot.bitmap and shot is not shown:
+                    shot.pack()
+                    self.app.after(30, pack)
+                    return
+        self.app.after(delay_ms, pack)
+
+    def native_picture(self):
+        if not hasattr(self, '_native_picture'):
+            import page_picture
+            self._native_picture = page_picture.PagePicture(self.app) if page_picture.SUPPORTED else None
+            self.rail_picture = page_picture.PagePicture(self.app) if page_picture.SUPPORTED else None
+            self.page_pictures = {}         # tab -> (look, picture, stamp)
+            self.drawer_pictures = {}       # (settings open?, tab) -> [look, picture, stamp]
+            if self._native_picture is not None:
+                self.watch_changes()
+        return self._native_picture
+
+    def watch_changes(self):
+        import page_changes
+        app = self.app
+        pixel, sites = getattr(app, 'pixel_studio', None), getattr(app, 'sites_tab', None)
+        self.changes = page_changes.install({
+            'indir': (app.panel_indir, getattr(app, 'public_url_panel', None)),
+            'convert': (app.panel_convert, getattr(app, 'convert_left', None),
+                        getattr(self.ws, 'execution_footer', None)),
+            'pixel': (getattr(pixel, 'panel', None), getattr(pixel, 'footer', None)),
+            'sites': (getattr(sites, 'panel', None),)})
+
+    @staticmethod
+    def fade_picture(picture, fade_ms):
+        start = time.perf_counter()
+        while True:
+            t = (time.perf_counter() - start) * 1000 / fade_ms
+            if t >= 1:
+                return
+            picture.fade(1.0 - t * t * (3 - 2 * t))
+            time.sleep(0.008)
+
+    def pump(self, limit_s):
+        """Layout and paint events only, until none is left.
+
+        update() also runs timers: with the page's own periodic checks due
+        again and again it did not return for seconds (measured 1-4 s, once
+        minutes) while the window stood still.
+        """
+        end = time.perf_counter() + limit_s
+        dooneevent = self.app.tk.dooneevent
+        if self.warming:
+            from page_picture import input_waiting
+        # DONT_WAIT | WINDOW_EVENTS | IDLE_EVENTS
+        while not (self.warming and input_waiting()) and dooneevent(2 | 4 | 32):
+            if time.perf_counter() > end:
+                return False
+        return True
+
+    # The picture is only taken away over a finished page; this bound is for
+    # a page that never comes to rest, not a target.
+    SETTLE_MAX_S = 3.0
+
+    def hold_painting(self, top=0):
+        """No painting right of the rail until the page is laid out.
+
+        top: where the picture starts. The brand header above it is not
+        covered: held, Windows cleared it to black (filmed on 'Gelişmiş').
+
+        The page was painted twice: half laid out, then finished. The rail
+        stays live: its highlight answers the click at once.
+        """
+        import ctypes
+        held = []
+        for child in self.app.winfo_children():
+            if child is self.app.nav_frame or child.winfo_class() == 'Toplevel' or not child.winfo_ismapped():
+                continue
+            if child.winfo_y() + child.winfo_height() <= top:
+                continue
+            hwnd = child.winfo_id()
+            ctypes.windll.user32.SendMessageW(hwnd, 0x000B, 0, 0)  # WM_SETREDRAW off
+            held.append((child, hwnd))
+        return held
+
+    @staticmethod
+    def release_painting(held, repaint=True):
+        import ctypes
+        user32 = ctypes.windll.user32
+        for child, hwnd in held:
+            try:
+                if not child.winfo_exists():
+                    continue
+                shown = child.winfo_ismapped()
+            except tk.TclError:
+                continue
+            user32.SendMessageW(hwnd, 0x000B, 1, 0)  # sets WS_VISIBLE again
+            if not shown:
+                user32.ShowWindow(hwnd, 0)  # hidden by the change itself
+            elif repaint:
+                user32.RedrawWindow(hwnd, None, None, 0x0001 | 0x0080)  # INVALIDATE | ALLCHILDREN
+        # What a held part uncovered belongs to the window behind it, which
+        # was not told: a strip of the old page stayed beside the drawer.
+        if held and repaint:
+            try:
+                user32.RedrawWindow(held[0][0].winfo_toplevel().winfo_id(), None, None, 0x0001 | 0x0040)  # NOCHILDREN
+            except tk.TclError:
+                pass
+
+    def settle_page(self, held=()):
+        """Lay out, restyle and paint the changed page behind the picture."""
+        start = time.perf_counter()
+        try:
+            self.pump(self.SETTLE_MAX_S)
+            laid = time.perf_counter()
+            self.lay_out()
+            passed = time.perf_counter()
+        finally:
+            if self.collecting:
+                self.collecting = False
+                startup_batch.paint_collected(self.app)
+            self.release_painting(held)
+        if not held:
+            self.paint_mapped()
+        self.pump(self.SETTLE_MAX_S)
+        # For measurements (development/check_transition_glitches_hidden.py).
+        self.last_settle = {'loop_ms': round((laid - start) * 1000), 'passes_ms': round((passed - laid) * 1000),
+                            'final_ms': round((time.perf_counter() - passed) * 1000)}
+
+    def lay_out(self):
+        for _ in range(4):
+            self.resized_frozen = 0
+            self.restyle_page()
+            self.pump(self.SETTLE_MAX_S)
+            if not self.resized_frozen:
+                break  # the styling moved nothing: the final layout
+
+    def places(self):
+        """Where everything on the open page is; equal means nothing moved."""
+        call, split = self.app.tk.call, self.app.tk.splitlist
+        out, stack = {}, [str(self.app.paned)]
+        while stack:
+            path = stack.pop()
+            if call('winfo', 'ismapped', path):
+                out[path] = call('winfo', 'geometry', path)
+                stack.extend(split(call('winfo', 'children', path)))
+        return out
+
+    def restyle_page(self):
+        split = getattr(self.app, 'convert_split_scroll', None)
+        if split is not None:
+            split.update()
+        for name in ('conversion_resize', 'conversion_pixel_art'):
+            section = getattr(self.app, name, None)
+            if section is not None:
+                section.refresh()
+        from desktop_ui_wave2 import DropArrow
+        for arrow in list(DropArrow.shown):
+            if arrow.winfo_exists():
+                arrow.refresh()
+        # The periodic cosmetic passes (colours, type, button fit) run now on
+        # the settled page, so nothing restyles after the picture is lifted.
+        self.ws.colors.apply()
+        self.ws.typography.apply()
+        try:
+            from desktop_download_copy import fit_controls
+            fit_controls(self.ws)
+        except Exception:
+            pass
+        self.settle_once()
+        self.ws.colors.apply()
+        self.redraw_drawn()
+
+    def redraw_drawn(self):
+        """Self-drawn parts take the final colours now, not at their next tick.
+
+        They copy the colour of what lies around them, so they come last.
+        """
+        from desktop_ui_wave2 import DropArrow
+        for arrow in list(DropArrow.shown):
+            if arrow.winfo_exists():
+                arrow.refresh()
+        for name in ('pixel_studio', 'sites_tab'):
+            page = getattr(self.app, name, None)
+            if page is not None:
+                page.button.draw()
+                page.refresh_if_changed()
+
+    def frozen_tk(self, action, area='content', min_s=None, fade_ms=0):
         """Run a visible change under a still picture of the window.
 
         Every large change was filmed drawing in stages: a tab paints its new
@@ -543,6 +1164,11 @@ class Polish:
                 if self.switching and isinstance(getattr(event, 'widget', None), tk.Misc):
                     self.mapped_frozen.append(event.widget)
             self._map_binding = self.app.bind_all('<Map>', mapped, add='+')
+            self.resized_frozen = 0
+
+            def resized(event):
+                self.resized_frozen += 1
+            self.app.bind_all('<Configure>', resized, add='+')
 
     def paint_all(self):
         """Paint the controls that appeared under the picture before it goes.
@@ -554,6 +1180,10 @@ class Polish:
         the whole window added 3-7 s to a theme change. Invalidate only: no
         RDW_ERASE (that flashed columns black).
         """
+        if self.paint_mapped():
+            self.app.update()
+
+    def paint_mapped(self):
         widgets = getattr(self, 'mapped_frozen', None) or []
         self.mapped_frozen = []
         if os.name != 'nt' or not widgets:
@@ -576,7 +1206,7 @@ class Polish:
             user32 = ctypes.windll.user32
             for widget in roots:
                 user32.RedrawWindow(widget.winfo_id(), None, None, 0x0001 | 0x0080)  # INVALIDATE | ALLCHILDREN
-            self.app.update()
+            return True
         except Exception:
             pass
 
@@ -785,9 +1415,10 @@ class Polish:
         self.last_settle = {'loop_ms': round((looped - start) * 1000), 'layout_ms': round(self.layout_ms), 'passes_ms': round((passed - looped) * 1000),
                             'final_ms': round((time.monotonic() - passed) * 1000)}
 
-    def content_box(self):
+    def content_box(self, flush=True):
         app = self.app
-        app.update_idletasks()
+        if flush:
+            app.update_idletasks()
         x = self.app.nav_frame.winfo_width()
         bbox = app.grid_bbox(column=1, row=1)
         y = bbox[1] if bbox and bbox[3] > 0 else 0
@@ -1108,7 +1739,28 @@ class Polish:
                         child.pack_configure(anchor='w', fill='none')
 
     def hide_empty_labels(self):
-        """Empty status lines left dark gaps; show them only with content."""
+        """Empty status lines left dark gaps; show them only with content.
+
+        A line that comes or goes moves everything below it: filmed as five
+        half-moved pages with rows drawn twice, so it happens in one step.
+        """
+        panel = self.panel
+
+        def wrong(name):
+            widget = getattr(panel, name, None)
+            if widget is None:
+                return False
+            has_text = bool(str(widget.cget('text')).strip())
+            managed = widget.winfo_manager() == 'pack'
+            return (managed and not has_text) or (has_text and not managed and hasattr(widget, '_scs_pack'))
+        if not any(map(wrong, ('size_info', 'result_label'))):
+            return
+        if panel.winfo_viewable() and not self.switching and not startup_batch.collecting():
+            self.frozen(self.place_status_lines, min_s=self.QUICK_MIN_S)
+        else:
+            self.place_status_lines()
+
+    def place_status_lines(self):
         panel = self.panel
         for name in ('size_info', 'result_label'):
             widget = getattr(panel, name, None)
@@ -1273,6 +1925,10 @@ class Polish:
         sources = getattr(app, 'conversion_sources', None)
         if sources is not None and not getattr(sources, '_scs_frozen', False):
             def conversion_sources(paths, sources=sources):
+                # One file is examined first; the page then changes under a
+                # picture of its own (StudioPro.conversion_sources).
+                if len(paths) == 1 and os.path.isfile(str(paths[0])):
+                    return sources(paths)
                 return self.frozen(lambda: sources(paths))
             conversion_sources._scs_frozen = True
             app.conversion_sources = conversion_sources
@@ -1280,6 +1936,14 @@ class Polish:
                 if drop is not None and getattr(drop, 'callback', None) is not None:
                     drop.callback = conversion_sources
         self.freeze_dpi_change()
+        # In-page choices that add, remove or move whole rows.
+        art = getattr(app, 'conversion_pixel_art', None)
+        for widget in (getattr(app, 'combo_c_kategori', None), getattr(app, 'combo_c_hedef_fmt', None),
+                       getattr(getattr(app, 'conversion_resize', None), 'preset', None),
+                       getattr(getattr(app, 'codec_options', None), 'enable_check', None),
+                       getattr(art, 'effect', None), getattr(art, 'puzzle_box', None),
+                       getattr(app, 'library_toggle', None), *getattr(self, 'chips', {}).values()):
+            self.freeze_command(widget)
         # Other layers (modern_repaint) set these commands later; re-wrap
         # whenever the command is not ours.
         button = getattr(ws, 'advanced_button', None)
@@ -1291,6 +1955,17 @@ class Polish:
                 button._scs_frozen = lambda cut=bool(index): self.frozen(
                     lambda: self.panel.switch_mode(cut), min_s=self.QUICK_MIN_S)
                 button.configure(command=button._scs_frozen)
+
+    def freeze_command(self, widget):
+        # Localized menus keep the caller's command behind their own translator.
+        command = getattr(widget, '_source_command', None) or getattr(widget, '_command', None)
+        if command is None or getattr(command, '_scs_frozen', False):
+            return
+
+        def run(*values):
+            return self.frozen(lambda: command(*values), min_s=self.QUICK_MIN_S)
+        run._scs_frozen = True
+        widget.configure(command=run)
 
     def freeze_dpi_change(self):
         """Moving to a monitor with another scaling: rescale under a picture.
@@ -1340,6 +2015,7 @@ class Polish:
         if getattr(panel, '_scs_card_frozen', False) or not hasattr(panel, 'show_card'):
             return
         panel._scs_card_frozen = True
+        self.freeze_link_results()
         show, hide = panel.show_card, panel.hide_card
 
         def shown():
@@ -1375,6 +2051,45 @@ class Polish:
                 return self.frozen(hide, min_s=self.QUICK_MIN_S)
             return hide()
         panel.show_card, panel.hide_card = show_card, hide_card
+
+    def freeze_link_results(self):
+        """A resolved link brings its formats, the player and the card at once."""
+        panel = self.panel
+        poll = getattr(panel, 'poll', None)
+        if poll is None:
+            return
+
+        def one_step():
+            """Does this turn of poll() rebuild the page?"""
+            if self.ws.tab != 'indir' or self.switching:
+                return False
+            value = panel.url.get().strip()
+            if value != panel.last:
+                return bool(panel.metadata or bool(value) != bool(panel.last))
+            if not panel.revealed or panel.operation != 'inspect':
+                return False
+            quick, card = panel.quick, panel.card
+            if (quick and quick.link == value and quick.done.is_set() and (quick.result or {}).get('title')
+                    and not (card is not None and card.winfo_manager())):
+                return True     # the title card; the formats may be ready right behind it
+            return bool(panel.session and panel.session.done.is_set())
+
+        def frozen_poll():
+            try:
+                wanted = not panel.closed and one_step()
+            except Exception:
+                wanted = False
+            if not wanted:
+                return poll()
+
+            def complete():
+                poll()
+                # Its next turns: duration on the card, the size line.
+                if panel.revealed:
+                    panel.show_card()
+                panel.size_refresh()
+            return self.frozen(complete)
+        panel.poll = frozen_poll
 
     def settle_once(self):
         """One full cosmetic pass (also run by window_reveal before showing)."""

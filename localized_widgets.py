@@ -2,6 +2,7 @@
 import ui_theme as brand
 from customtkinter import *
 import customtkinter as _ctk
+import tkinter as _tk
 import localization as _i18n
 import ui_theme as _theme
 _theme.install_ctk_palette(_ctk)
@@ -29,10 +30,100 @@ class CTkFont(_ctk.CTkFont):
             kwargs['size'] = 13 if kwargs['size'] <= 11 else 14
         super().__init__(*args, **kwargs)
 
-class CTkFrame(_ctk.CTkFrame):
+class _Quiet:
+    """configure() ignores values the widget already has.
+
+    CustomTkinter repaints the widget for any option, also an unchanged one;
+    the periodic colour, text and layout passes repeat most options every tick.
+    """
+    _QUIET = frozenset(('fg_color', 'bg_color', 'text_color', 'text_color_disabled', 'hover_color',
+                        'border_color', 'button_color', 'button_hover_color', 'border_width',
+                        'corner_radius', 'state', 'wraplength', 'text'))
+
+    def configure(self, require_redraw=False, **kwargs):
+        if self.__dict__.pop('_scs_repaint', False):
+            require_redraw = True   # a theme change painted its parts directly
+        if kwargs and not require_redraw:
+            for key in self._QUIET.intersection(kwargs):
+                if key == 'text' and getattr(self, '_textvariable', None) is not None:
+                    continue        # the variable may show something else by now
+                try:
+                    current = self.cget(key)
+                except ValueError:
+                    continue        # not an option of this widget: let it complain
+                value = kwargs[key]
+                if type(current) is type(value) and current == value:
+                    del kwargs[key]
+            if not kwargs:
+                return None
+        return super().configure(require_redraw=require_redraw, **kwargs)
+
+
+class _Shape:
+    """A widget that looks exactly like what is behind it needs no canvas.
+
+    Most frames are transparent layout boxes. Without the canvas Windows has one
+    native window less to create, move, clip and paint for each of them (several
+    ms per window on the owner's machine).
+    """
+    _shape_hidden = False
+    _shape_needed = False       # something is bound to the canvas
+
+    def _is_flat(self):
+        if self._shape_needed or self._border_width or getattr(self, '_background_corner_colors', None) is not None:
+            return False
+        fg = self._apply_appearance_mode(self._fg_color)
+        return fg == 'transparent' or fg == self._apply_appearance_mode(self._bg_color)
+
+    def _drop_flat_shape(self):
+        if not self._is_flat():
+            return False
+        if not self._shape_hidden:
+            self._shape_hidden = True
+            self._show_shape(False)
+        ground = self._apply_appearance_mode(self._bg_color)
+        if str(_tk.Frame.cget(self, 'background')) != ground:
+            # A Tk frame asks for its own width/height options again with every
+            # configure(), also for a colour: a row laid out 42 px high asked
+            # for 200 until its content was packed once more, and a scrolled
+            # page jumped. Ask for what it has.
+            size = {}
+            width, height = self.winfo_reqwidth(), self.winfo_reqheight()
+            if width > 1 and height > 1:
+                size = {'width': width, 'height': height}
+            _tk.Frame.configure(self, background=ground, **size)
+        return True
+
+    def _draw(self, no_color_updates=False):
+        import startup_batch
+        if startup_batch.collecting():
+            return super()._draw(no_color_updates)      # only marks the widget
+        if self._drop_flat_shape():
+            return
+        if self._shape_hidden:
+            self._shape_hidden = False
+            self._show_shape(True)
+            no_color_updates = False
+        super()._draw(no_color_updates)
+
+    def bind(self, sequence=None, command=None, add=True):
+        if not self._shape_needed:
+            self._shape_needed = True
+            if self._shape_hidden:
+                self._draw()
+        super().bind(sequence, command, add)
+
+
+class CTkFrame(_Quiet, _Shape, _ctk.CTkFrame):
     def __init__(self, *args, **kwargs):
         if kwargs.get('corner_radius') in (6,8):kwargs['corner_radius']=_theme.CARD_RADIUS
         super().__init__(*args, **kwargs)
+
+    def _show_shape(self, on):
+        if on:
+            self._canvas.place(x=0, y=0, relwidth=1, relheight=1)
+        else:
+            self._canvas.place_forget()
 
 
 class _Text:
@@ -57,7 +148,7 @@ class _Text:
         super().configure(**{key: self._display_text(value) for key, value in self._source_text.items()})
 
 
-class CTkLabel(_Text, _ctk.CTkLabel):
+class CTkLabel(_Text, _Quiet, _ctk.CTkLabel):
     def __init__(self, *args, **kwargs):
         self._sentence_case=kwargs.pop('sentence_case',False)
         if kwargs.get('text_color') == brand.BRAND_BLUE:
@@ -82,7 +173,7 @@ def brand_subtitle(parent):
     label.refresh_language()
     return label
 
-class CTkButton(_Text, _ctk.CTkButton):
+class CTkButton(_Text, _Quiet, _ctk.CTkButton):
     """Shared primary text action, with a full hit area and keyboard activation."""
     def __init__(self, *args, **kwargs):
         self._filled_action = kwargs.pop('scs_role', None) == 'primary'
@@ -117,7 +208,7 @@ class CTkButton(_Text, _ctk.CTkButton):
     def _primary_tone(self, color):
         if self.cget('state') != 'disabled' and not self._filled_action:
             self.configure(text_color=color)
-class CTkEntry(_Text, _ctk.CTkEntry):
+class CTkEntry(_Text, _Quiet, _ctk.CTkEntry):
     def __init__(self, *args, **kwargs):
         if kwargs.get('fg_color') in (None, brand.SURFACE):
             kwargs['fg_color'] = brand.INPUT_SURFACE
@@ -137,7 +228,7 @@ class CTkScrollbar(_ctk.CTkScrollbar):
             return
         super().set(start_value, end_value)
 
-class MinimalCheckBox(_Text, _ctk.CTkCheckBox):
+class MinimalCheckBox(_Text, _Quiet, _ctk.CTkCheckBox):
     """Small visible square, full label hit target; selection is a light fill."""
     def __init__(self,*args,**kwargs):
         defaults=dict(checkbox_width=12,checkbox_height=12,border_width=1,
@@ -147,7 +238,7 @@ class MinimalCheckBox(_Text, _ctk.CTkCheckBox):
         super().__init__(*args,**defaults)
 
 CTkCheckBox = MinimalCheckBox
-class CTkSwitch(_Text, _ctk.CTkSwitch): pass
+class CTkSwitch(_Text, _Quiet, _ctk.CTkSwitch): pass
 
 
 class _Options:
@@ -189,7 +280,7 @@ class _Options:
         self.set(current)
 
 
-class CTkOptionMenu(_Options, _ctk.CTkOptionMenu):
+class CTkOptionMenu(_Options, _Quiet, _ctk.CTkOptionMenu):
     def __init__(self,*args,**kwargs):
         from ui_theme import BRAND_BLUE,BRAND_BLUE_HOVER
         defaults=dict(fg_color=_theme.INPUT_SURFACE,button_color=_theme.INPUT_SURFACE,
@@ -201,7 +292,7 @@ class CTkOptionMenu(_Options, _ctk.CTkOptionMenu):
         # Caller overrides of fg_color must also reach the arrow segment.
         # Otherwise the split renderer leaves a differently coloured square end.
         self.configure(button_color=self.cget('fg_color'))
-class CTkComboBox(_Options, _ctk.CTkComboBox):
+class CTkComboBox(_Options, _Quiet, _ctk.CTkComboBox):
     def __init__(self, *args, **kwargs):
         defaults = dict(fg_color=_theme.INPUT_SURFACE,
                         button_color=_theme.INPUT_SURFACE,
@@ -235,6 +326,8 @@ class CTkScrollableFrame(_ctk.CTkScrollableFrame):
                 if needed: self._scrollbar.grid()
                 else: self._scrollbar.grid_remove()
         self._parent_canvas.configure(**{option: overflow_set})
+        import startup_batch
+        startup_batch.hold_page(self)
 
     def bind_all(self, sequence=None, func=None, add=None):
         binding = super().bind_all(sequence, func, add)

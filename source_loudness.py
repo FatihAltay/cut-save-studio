@@ -4,7 +4,6 @@ from process_guard import adopt
 import json,math,queue,subprocess,threading,time,uuid
 from datetime import datetime
 from pathlib import Path
-import yt_dlp
 
 class AnalysisCancelled(Exception):pass
 
@@ -20,6 +19,7 @@ def analyze_source(source, ffmpeg, log_dir, cancel=None, options=None):
         if target.startswith(('https://','http://')):
             opts=dict(options or {},quiet=True,no_warnings=True,socket_timeout=15,format='bestaudio/best',noplaylist=True)
             opts.pop('cookiesfrombrowser',None)
+            import yt_dlp  # only for links, in the analysis thread
             with yt_dlp.YoutubeDL(opts) as ydl:info=ydl.extract_info(target,download=False)
             if info.get('entries'):raise ValueError('Select one source, not a playlist')
             target=info['url'];headers=info.get('http_headers') or {}

@@ -2,7 +2,7 @@
 import threading, uuid, re,time
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
-from web.download_api import action, selection
+from web.download_lazy import action, selection
 from web.download_quality import catalog
 from edit_engine import EditRenderer, RenderCancelled
 
